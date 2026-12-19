@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ortopédia tesztkérdések</title>
+<meta name="claude:search" content="Interaktív gyakorló kvíz ortopédia kollokviumra: 183 egyszeres és többszörös választós kérdés. A válasz megjelölése után lenyílik egy panel, amely minden opcióról röviden elmagyarázza, miért helyes vagy helytelen. Szűrhető szekció és hibás kérdések szerint, keverhető opciósorrenddel; tesztbank, flashcard-szerű önellenőrzés.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f5,#0e1a1d);--card:light-dark(#fff,#15252a);--ink:light-dark(#12242a,#e6efef);--mute:light-dark(#5b6b70,#9db0b4);--line:light-dark(#dfe5e3,#26393f);--band:#0f4c5c;--bandink:#f1f7f6;--acc:#f2a541;--ok:light-dark(#1d7a4a,#5fd39a);--okbg:light-dark(#e3f4ea,#143a28);--bad:light-dark(#c0392b,#ff8a7a);--badbg:light-dark(#fbe7e4,#43201c);--sel:light-dark(#e8eff8,#1d3340)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,.opt:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--band);color:var(--bandink);padding:28px 16px 22px}
+.wrap{max-width:860px;margin:0 auto}
+header h1{font-size:clamp(32px,6vw,48px)}
+header p{margin:8px 0 18px;max-width:62ch;opacity:.9}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:baseline}
+.stat b{font:700 28px "Inter Tight",sans-serif;display:block}
+.stat span{font-size:14px;opacity:.85}
+.bar{height:8px;background:rgba(255,255,255,.18);border-radius:8px;margin-top:16px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.bar .g{background:#5fd39a}.bar .r{background:#ff8a7a}
+.tools{z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 14px;min-height:44px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+.chip small{opacity:.7;margin-left:4px}
+.sp{flex:1}
+@media(min-width:900px){.tools{position:sticky;top:0}}
+</style>
+<header><div class="wrap">
+<h1>Ortopédia tesztkérdések</h1>
+<p>Jelöld meg a választ: az egyszeres kérdés azonnal kiértékelődik, a többszörösnél jelöld be az összes szerinted helyeset, majd nyomd meg az Ellenőrzés gombot. Ezután lenyílik a magyarázat minden opcióhoz.</p>
+<div class="stats">
+<div class="stat"><b id="sDone">0 / 0</b><span>megválaszolva</span></div>
+<div class="stat"><b id="sOk">0</b><span>hibátlan</span></div>
+<div class="stat"><b id="sBad">0</b><span>hibás vagy részleges</span></div>
+<div class="stat"><b id="sPct">–</b><span>pontosság</span></div>
+</div>
+<div class="bar" aria-hidden="true"><i class="g" id="bG"></i><i class="r" id="bR"></i></div>
+</div></header>
+<nav class="tools"><div class="wrap">
+<div class="row" id="secs"></div>
+<div class="row" style="margin-top:8px">
+<button class="chip" id="fWrong" aria-pressed="false">Csak hibásak</button>
+<button class="chip" id="fOpen" aria-pressed="false">Csak megválaszolatlanok</button>
+<button class="chip" id="fShuf" aria-pressed="true">Opciók keverése</button>
+<span class="sp"></span>
+<button class="chip" id="qShuf">Kérdések keverése</button>
+<button class="chip" id="reset">Mindent töröl</button>
+</div>
+</div></nav>
+<style>
+main{padding:20px 16px 60px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--mute);margin-bottom:6px}
+.meta .tg{font-weight:600}
+.q h2{font-size:19px;line-height:1.35;font-family:Inter,sans-serif;font-weight:600;margin:0 0 12px}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:start;width:100%;border:1px solid var(--line);background:transparent;border-radius:10px;padding:11px 12px;min-height:44px}
+.opt .l{flex:none;width:26px;height:26px;border-radius:7px;border:1.5px solid var(--mute);display:grid;place-items:center;font-weight:600;font-size:14px}
+.opt.m .l{border-radius:5px}
+.opt:hover:not(:disabled){background:var(--sel)}
+.opt.picked{background:var(--sel);border-color:var(--band)}
+.opt.picked .l{background:var(--band);border-color:var(--band);color:#fff}
+.opt:disabled{cursor:default}
+.opt.ok{background:var(--okbg);border-color:var(--ok)}
+.opt.ok .l{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.no{background:var(--badbg);border-color:var(--bad)}
+.opt.no .l{background:var(--bad);border-color:var(--bad);color:#fff}
+.opt.miss{border:2px dashed var(--ok)}
+.act{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.btn{border:0;border-radius:10px;padding:10px 18px;min-height:44px;background:var(--band);color:#fff;font-weight:600}
+.btn.gh{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:500}
+.btn:disabled{opacity:.45;cursor:default}
+.verdict{font-weight:700}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}.verdict.part{color:#b86e00}
+.ex{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.ex ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ex li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px}
+.ex .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px}
+.ex .ic.y{background:var(--ok)}.ex .ic.n{background:var(--bad)}
+.ex .t{font-weight:600}
+.ex .t .you{font-weight:500;font-size:13px;color:var(--mute);margin-left:6px}
+.ex .w{color:var(--ink);opacity:.88}
+.note{margin-top:12px;padding:10px 12px;border-radius:10px;background:light-dark(#fff4e0,#3a2b10);font-size:15px}
+.empty{text-align:center;color:var(--mute);padding:40px 0}
+footer{color:var(--mute);font-size:14px;padding:0 16px 40px}
+</style>
+<main><div class="wrap" id="list"></div></main>
+<footer><div class="wrap">Forrás: ortopédia tesztbank (régi egyszeres és többszörös sor, 2020–21-es kérdések), a turbó PDF megoldókulcsa a kézírásos javításokkal, valamint a szóbeli tételvázlatok. A „Kiegészítő” szekció opcióit a hallgatói rövid válaszokból állítottuk össze. A vitatott kulcsoknál a kérdés alatt megjegyzés áll.</div></footer>
+<script>
+const Q=[];
+Q.push(
+{s:"A",t:"s",q:"A csontízületi TBC kezelési stratégiája:",o:[
+["elsősorban sebészi",0,"A csont-ízületi tbc alapja a kombinált antituberculoticus gyógyszeres kezelés 9–12 hónapig; a műtét csak kiegészítő."],
+["kemoterápia és sebészi kezelés",0,"A műtét nem rutinszerű társa a gyógyszeres kezelésnek, csak esetenként (tályog, destrukció) kell."],
+["gyógyszeres védelemben mindig sebészi",0,"A „mindig” a hiba: gócirtás vagy arthrodesis csak szövődmény, tályog vagy kiterjedt pusztulás esetén indokolt."],
+["elsősorban gyógyszeres, esetenként kiegészítve sebészi kezeléssel",1,"Kombinált szerek (INH, rifampicin, ethambutol, pyrazinamid) + nyugalom, ortézis; gócirtás vagy arthrodesis csak szükség esetén."],
+["radioterápia",0,"Fertőzésben a sugárkezelésnek nincs szerepe."]]},
+{s:"A",t:"s",q:"A veleszületett csípőficam:",o:[
+["autoszomális recesszív öröklődésmenetű",0,"Nem monogénes betegség, nincs egyszerű mendeli öröklődése."],
+["autoszomális dominans öröklődésmenetű",0,"Nem monogénes betegség, nincs egyszerű mendeli öröklődése."],
+["nemhez kötött, lányoknál manifesztálódó",0,"Lányoknál valóban 5× gyakoribb, de ez nem X-hez kötött öröklődés, hanem multifaktoriális (hormonális lazaság) hatás."],
+["familiaris előfordulású, polygenes öröklődéssel",1,"Polygén, multifaktoriális: családi halmozódás (5×), farfekvés, oligohydramnion, szűk méhen belüli tér."]]},
+{s:"A",t:"s",q:"A Dupuytren-contractura oka:",o:[
+["ismétlődő trauma",0,"Nem trauma okozza; familiáris hajlam, diabetes, alkohol, antiepileptikumok a kockázati tényezők."],
+["krónikus gyulladás",0,"Nem gyulladásos, hanem fibroproliferatív folyamat."],
+["tenyéri aponeurosisban kialakuló kötőszövetes proliferáció",1,"A palmaris aponeurosis progresszív fibrosisa: csomók, kötegek, majd a IV–V. ujj flexiós contracturája."],
+["ínhüvely krónikus gyulladása",0,"Az a tendovaginitis (pl. pattanó ujj); Dupuytrenben az inak épek, a fascia zsugorodik."]]},
+{s:"A",t:"s",q:"4 éves fiúgyermek konzekvens jobb csípőfájdalomról panaszkodik, a fájdalom térd felé sugárzik ki. Melyik betegségre gondol?",o:[
+["Perthes-kór",1,"3–10 éves fiú, csípőfájdalom térdbe sugárzással, sántítás: Perthes a fő gyanú. Kulcstünet a beszűkült berotáció."],
+["epiphyseolysis capitis femoris",0,"Serdülők betegsége (fiúk 12–16, lányok 11–14 év), nem 4 éveseké."],
+["növekedési fájdalom",0,"Kétoldali, éjszakai, változó helyű lábszárfájdalom; nem konzekvens egyoldali csípőfájdalom. Kizárásos diagnózis."],
+["spondyloepiphysealis dysplasia",0,"Ritka generalizált csontrendszeri dysplasia törpenövéssel, több ízület érintettségével."]]},
+{s:"A",t:"s",q:"Schlatter–Osgood-féle betegség:",o:[
+["patella felső pólusának gyulladása",0,"A patella alsó pólusának osteochondrosisa a Sinding-Larsen–Johansson; a felső pólus nem jellegzetes hely."],
+["II. metatarsusfej osteochondrosisa",0,"Ez a Köhler II. (Freiberg) betegség."],
+["radius veleszületett deformációja",0,"A distalis radius fuga növekedési zavara a Madelung-deformitás."],
+["tuberositas tibiae juvenilis osteochondrosisa",1,"A lig. patellae tapadásának húzásos apophysitise sportoló fiúkban (10–15 év); kímélet, a fuga záródásával megszűnik."]]},
+{s:"A",t:"s",q:"Mikor kezdjük kezelni a csípőficamot Pavlik-kengyellel?",o:[
+["születés után azonnal",0,"Az instabil csípők 60–70%-a 3–4 hét alatt spontán rendeződik, ezért nem kezdjük azonnal."],
+["születés után 6 hónappal",0,"6 hónap felett, ha a gyermek ül, már abductiós sín (Coxaflex) jön szóba."],
+["születés után 2–3 héttel",1,"A 3 hetes szűrés (UH) után, Graf II/b vagy rosszabb csípőnél indul a Pavlik-kengyel."],
+["ha már áll a gyerek",0,"Járó gyermeknél a konzervatív kezelés eredménye rossz; 9–12 hónap a felső határ."]]},
+{s:"A",t:"s",q:"3 éves adipózus fiúgyermek járásképtelenséggé fokozódó alsó végtagi fájdalmai, kifelé rotált csípő. Mi a helyes diagnózis?",o:[
+["növekedési fájdalom",0,"Nem okoz kirotált csípőt és járásképtelenséget."],
+["epiphyseolysis capitis femoris",1,"Túlsúlyos fiú, fájdalom, kifelé rotált végtag: az epiphyseolysis tipikus képe (a kulcs ezt adja; ilyen fiatal korban endokrin okot kell keresni)."],
+["D-vitamin-hiányos rachitis",0,"Görbe lábakat, széles csuklót, rachitises rózsafüzért okoz, nem fokozódó fájdalmat kirotált csípővel."],
+["csípőficam",0,"A ficam fájdalmatlan sántítást okoz, nem fokozódó fájdalmat."]]},
+{s:"A",t:"s",q:"Paralysis obstetricalis formái, kivéve:",o:[
+["csuklótól distalisan kézizmok bénulása",1,"Ez a kivétel: izolált, csak kézizmokat érintő forma nincs a felosztásban; a Klumpke-típus az alkart és a kezet együtt érinti."],
+["egész felső végtagra kiterjedő bénulás",0,"Létező forma (teljes plexus bénulás), tehát nem kivétel."],
+["Erb–Duchenne-féle felkart érintő",0,"Létező forma: C5–C6, a szülési bénulások 90%-a."],
+["Klumpke-féle alkart érintő",0,"Létező forma: C8–Th1, gyakran Horner-syndromával."]]},
+{s:"A",t:"s",q:"A Dupuytren-contractura oka:",o:[
+["a IV., V. MP ízület traumát követő csontos akadálya",0,"Nem csontos, hanem lágyrész (fascia) eredetű a contractura."],
+["a palmaris fascia zsugorodása",1,"A fibrotikus, zsugorodó palmaris fascia húzza flexióba az MCP és PIP ízületeket."],
+["arthrogen contractura",0,"Az ízületek kezdetben épek; a contractura a fasciából ered."],
+["az ujjhajlító inak megrövidülése",0,"Az inak épek; a flexorok rövidülése pl. Volkmann-contracturára jellemző."]]},
+{s:"A",t:"s",q:"35 éves, szteroidot szedő betegnek fokozódó csípőfájdalma és mozgáskorlátozottsága van. Mire gondolunk elsősorban?",o:[
+["csípőízületi arthrosis",0,"35 évesen primer arthrosis nem jellemző; a steroid a necrosis kockázati tényezője."],
+["gyulladás",0,"Láz és gyulladásos labor nélkül nem ez az első gondolat."],
+["idiopathiás femurfejnecrosis",1,"Steroid, alkohol, 20–50 év: avascularis combfejnecrosis. Korai stádiumban csak MR mutatja (oedema)."],
+["daganat",0,"Ritkább; a kórelőzmény (steroid) a necrosis felé mutat."]]},
+{s:"A",t:"s",q:"A hanyagtartás kezelése:",o:[
+["megfelelő fűzőkkel",0,"A tartási hiba nem szerkezeti; a fűző passzivál, tovább gyengíti az izmokat."],
+["aktív gerinctornával, úszással, sporttal",1,"A tartási hibát a hát- és hasizmok erősítésével kezeljük."],
+["súlyos esetben műtéttel",0,"Tartási hibában nincs szerkezeti eltérés, műtét sosem indokolt."],
+["fektetés, gipszkorzett, semmilyen kezelést nem igényel",0,"Kezelést igényel (torna), de gipszkorzettet nem."]]},
+{s:"A",t:"s",q:"65–75 éves korcsoportban milyen gyakori a kezelést igénylő csípőarthrosis?",o:[
+["1%",0,"Alulbecsült érték."],
+["10%",1,"Kb. 10%: ezt a számot kell tudni."],
+["50%",0,"Radiológiai jelek ennél gyakoribbak lehetnek, de kezelést igénylő arthrosis nem ennyi."],
+["90%",0,"Túlbecsült érték."]]},
+{s:"A",t:"s",q:"Az alábbi tumorok közül melyik sugárérzékeny?",o:[
+["osteosarcoma",0,"Sugárrezisztens; kezelése kemo, műtét, kemo."],
+["Ewing-sarcoma",1,"Sugárérzékeny kereksejtes daganat: kemoterápia + műtét és/vagy sugárterápia."],
+["chondrosarcoma",0,"Kemo- és sugárrezisztens; radikális resectio."],
+["osteoid osteoma",0,"Benignus; excochleatio vagy rádiófrekvenciás abláció."],
+["chondroblastoma",0,"Benignus epiphysealis porcdaganat; curettage."]]},
+{s:"A",t:"s",q:"Primer funkcionális scoliosis kezelése:",o:[
+["bordapúp-resectio",0,"Kozmetikai műtét súlyos strukturális scoliosisban; funkcionálisban nincs bordapúp."],
+["fűző viselése, gerinctorna",0,"A fűző a strukturális scoliosis (20–40°) eszköze; funkcionálisban nem kell."],
+["súlyos esetben műtét",0,"Funkcionális görbületben nincs szerkezeti eltérés, nincs mit műteni."],
+["hátizomerősítő torna, úszás",1,"Tartási görbületben a paravertebralis izmok erősítése (és az ok, pl. végtaghossz-különbség kezelése)."]]},
+{s:"A",t:"s",q:"Mikor indokolt coxarthrosisos betegnek műtétet javasolni, kivéve:",o:[
+["egy hónapja fennálló csípőpanaszok",1,"Ez a kivétel: egy hónapos panasz túl friss, előbb a konzervatív lehetőségeket kell kimeríteni."],
+["ha a konzervatív kezelés lehetőségeit kimerítettük",0,"Valódi műtéti indikáció, tehát nem kivétel."],
+["ha a beteg járástávolsága néhány száz méterre csökkent",0,"A csökkenő járástávolság műtéti indikáció."],
+["ha már naponta kell NSAID gyógyszert szedni",0,"A tartós, napi fájdalomcsillapító-igény is a műtét mellett szól."]]},
+{s:"A",t:"s",q:"Magyarországon a csípőficam-szűrővizsgálat ideje:",o:[
+["1. héten",0,"Csak egy a három időpont közül."],
+["3. héten",0,"Csak egy a három időpont közül (ekkor UH gyanú esetén)."],
+["3 hónapos korban",0,"Nem szűrési időpont; a harmadik vizsgálat 4 hónapos korban van."],
+["1., 3. héten és 4 hónapos korban",1,"1 hét, 3 hét (+ UH gyanú esetén), 4 hónap."]]},
+{s:"A",t:"s",q:"A bordapúp helye a beteget hátulról vizsgálva:",o:[
+["scoliosis konvex oldala",1,"A csigolyák rotációja miatt a konvex oldali bordák hátra emelkednek ki (Adams-féle előrehajlási teszt)."],
+["scoliosis konkáv oldala",0,"A konkáv oldalon hátul a bordák besüllyednek."],
+["mindkét oldalt",0,"A rotáció aszimmetrikus, a púp egyoldali."],
+["fentiek közül egyik sem",0,"A bordapúp a konvex oldalon van."]]},
+{s:"A",t:"s",q:"Tendovaginitis stenotisans (De Quervain-féle betegség):",o:[
+["az ujjflexorok ínhüvelyének gyulladása",0,"Az a pattanó ujj (A1 gyűrűszalag szintjén)."],
+["az aponeurosis palmaris gyulladása",0,"Az aponeurosis betegsége a Dupuytren-contractura (és nem gyulladás)."],
+["a kéz ujjflexorainak gyulladása ínhüvely-szűkülettel",0,"Szintén a pattanó ujj leírása; a De Quervain extensor oldali."],
+["a csukló I. dorsalis ínhüvelyének gyulladása (m. abductor pollicis longus et extensor pollicis brevis)",1,"Az I. dorsalis ínrekesz stenotizáló tendovaginitise a proc. styloideus radiinál; Finkelstein-teszt pozitív."]]},
+{s:"A",t:"s",q:"Hol a leggyakoribb a spondylolisthesis?",o:[
+["nyaki gerinc felső szakasza",0,"Ott ritka."],
+["háti gerincszakasz",0,"A bordák stabilizálnak, ritka."],
+["felső ágyéki gerincszakasz",0,"Ritkább."],
+["alsó ágyéki gerincszakasz",1,"L5 70%, L4 25%: a legnagyobb nyíróerő a lumbosacralis átmenetben hat."]]},
+{s:"A",t:"s",q:"Discushernia leggyakoribb előfordulási helye:",o:[
+["nyaki csigolyák között",0,"Az alsó nyaki szakasz a második leggyakoribb, de nem a leggyakoribb."],
+["háti gerincszakaszon",0,"Ritka, a bordák stabilizáló hatása miatt."],
+["L1–2, illetve L2–3 csigolyák között",0,"Felső lumbalis hernia ritka."],
+["az L4–5, illetve L5–S1 csigolyák között",1,"Az alsó ágyéki szegmentek viselik a legnagyobb terhelést."]]},
+{s:"A",t:"s",q:"Centrális klasszikus osteosarcoma kezelése:",o:[
+["preoperatív kemoterápia + sebészi resectio",0,"Hiányzik a posztoperatív kemoterápia, amely a micrometastasisokat kezeli."],
+["sebészi + radioterápia",0,"Az osteosarcoma sugárrezisztens."],
+["sebészi + radio + kemoterápia",0,"A sugárkezelés nem része a standardnak."],
+["preoperatív kemoterápia + sebészi + posztoperatív kemoterápia",1,"Neoadjuváns kemo, végtagmegtartó resectio, adjuváns kemo. 90% feletti tumornecrosis a legjobb prognózis."]]},
+{s:"A",t:"s",q:"Akut lumbago:",o:[
+["az alsó végtagon neurológiai tüneteket okoz",0,"Ha gyöki tünet van, az már ischias, nem lumbago."],
+["lokális keresztcsonti és derékfájdalmat okoz",1,"A lumbago gyöki tünet nélküli deréktáji fájdalom (pl. emelés után)."],
+["hasi, vizelési zavarokat okoz",0,"Vizelési zavar a cauda equina syndroma vészjele, nem lumbago."],
+["terhelés után jelentkező derékfájdalom",0,"Az akut lumbago hirtelen, lokális fájdalom, nem terhelés utáni panasz."]]},
+{s:"A",t:"s",q:"Milyen életkort tartunk a legoptimálisabbnak teljes térdízületi arthroplasticára?",o:[
+["40 év alatt",0,"Fiatalon a protézis élettartama kevés, revízió várható; osteotomia jön szóba."],
+["40–60 év",0,"Inkább osteotomia vagy unicondylaris protézis kora."],
+["60–70 év felett",1,"Ekkor van egyensúlyban a protézis élettartama és a beteg aktivitása."],
+["80 év felett",0,"Nem kontraindikált, de nem ez az optimális: nőnek a kockázatok."]]},
+{s:"A",t:"s",q:"Deréktáji és a n. ischiadicus lefutási pontjain fájdalmat okozhat:",o:[
+["coxarthrosis",0,"Lágyéki fájdalmat okoz, térdbe sugározhat, de nem az ischiadicus mentén."],
+["gerinc kisízületi arthrosis",0,"Pseudoradicularis derékfájdalmat okoz, nem valódi ischiadicus-nyomásérzékenységet."],
+["paravertebralis myogelosis",0,"Lokális izomkeményedés, a derékon fáj."],
+["discushernia",1,"Gyökkompresszió: derékfájás + ischias, érzékeny Valleix-pontok, pozitív Lasègue-jel."]]},
+{s:"A",t:"s",q:"A grade I. chondrosarcoma kezelése:",o:[
+["sebészi",1,"A chondrosarcoma kemo- és sugárrezisztens, ezért tisztán sebészi a kezelés."],
+["sebészi + radioterápia",0,"Sugárrezisztens daganat."],
+["sebészi + radio + kemoterápia",0,"Sem a sugár-, sem a kemoterápia nem hatásos (kemo csak metastasisnál)."],
+["preoperatív kemoterápia + sebészi + radioterápia + posztoperatív kemoterápia",0,"Ez osteosarcoma-szerű séma, chondrosarcomában nem hatásos."]]},
+{s:"A",t:"s",q:"Patellofemoralis arthrosisnál ajánlható műtét:",o:[
+["arthrotomia",0,"Csak az ízület megnyitása, önmagában nem kezelés."],
+["medialis tokbemetszés",0,"A patellát még inkább lateral felé engedné: ellentétes hatás."],
+["lateralis tokbemetszés",1,"Lateralis release: a feszes lateralis retinaculum oldása csökkenti a patella lateralis nyomását."],
+["quadricepsplastica",0,"Extensiós térdcontractura (quadriceps fibrosis) műtétje."]]},
+{s:"A",t:"s",q:"A Scheuermann-féle betegség típusos röntgenjelei, kivéve:",o:[
+["sacroiliacalis ízület elcsontosodása",1,"Ez a kivétel: a SI ízület elcsontosodása a spondylitis ankylopoetica (Bechterew) jele."],
+["ék alakú csigolyák oldalirányú röntgenfelvételen",0,"Tipikus jel (legalább 3 szomszédos csigolya legalább 5°-os ékesedése)."],
+["intervertebralis rés beszűkülése",0,"Jelen lehet a fedőlemezek károsodása miatt."],
+["Schmorl-herniák",0,"Tipikus jel: a discus a fedőlemezen át a csigolyatestbe türemkedik."]]},
+{s:"A",t:"s",q:"Fáradásos törés kiváltó tényezője:",o:[
+["hyperparathyreoidismus",0,"Csontanyagcsere-zavar kóros (insufficientiás) törést okoz, nem fáradásosat."],
+["trauma",0,"Egyszeri trauma traumás törést okoz."],
+["túlsúly",0,"Önmagában nem oka."],
+["csontanyagcsere-zavar",0,"Patológiás törés oka."],
+["ismétlődő mikrotrauma, terhelés",1,"Ép csonton ismétlődő terhelés (pl. katonák metatarsusa, futók tibiája)."]]},
+{s:"A",t:"s",q:"Az osteoporosis diagnosztikájában alapvető szerepe van:",o:[
+["MR-vizsgálat",0,"Nem méri a csontsűrűséget; friss törés (oedema) kimutatására jó."],
+["DEXA-vizsgálat",1,"T-érték −2,5 vagy kisebb = osteoporosis; −1 és −2,5 között osteopenia."],
+["csontizotóp-vizsgálat",0,"Fokozott csontanyagcserét mutat, nem denzitást."]]},
+{s:"A",t:"s",q:"Hány éves korig kell a kéz fejlődési rendellenességeinek műtéteit elvégezni?",o:[
+["1 éves korig",0,"Sok műtét ilyen korán még túl korai lenne."],
+["4 éves korig",0,"A kulcs szerinti határ ennél később van."],
+["6 éves korig",1,"Iskoláskor előtt, a funkció kialakulásáért (pl. syndactylia szétválasztása 12–18 hónaposan)."],
+["17 éves korig",0,"Túl késő: a funkció addigra rögzül."]]},
+{s:"A",t:"s",q:"Miért nem alkalmazunk lokális szteroid injekciót achillodynia kezelésében?",o:[
+["mert nem hatásos",0,"Rövid távon csökkenti a fájdalmat; nem ezért kerüljük."],
+["mert felborítja a cukorháztartást",0,"Lokális injekciónál ez elhanyagolható."],
+["az Achilles-ín teljes szakadását okozhatja további sportnál",1,"Az ínállományt gyengíti; sportterhelésnél teljes szakadáshoz vezethet."],
+["mert az ín állományában degeneratív fibrosisos elváltozást okoz",0,"A kulcs nem ezt jelöli: a lényeg a szakadásveszély, nem a fibrosis."]]},
+{s:"A",t:"s",q:"Mi a De Quervain-betegség műtéti kezelésének lényege?",o:[
+["a m. flexor carpi radialis ín felszabadítása",0,"Nem az érintett ín."],
+["a n. medianus felszabadítása",0,"Ez a carpalis alagút syndroma műtétje."],
+["az extensor pollicis longus felszabadítása",0,"Az EPL a III. ínrekeszben fut, nem érintett."],
+["az első dorsalis csukló-ínhüvelyrekesz megnyitása a proc. styloideus radii felett",1,"Az APL + EPB közös rekeszét nyitjuk meg; vigyázni kell a n. radialis felületes ágára."]]},
+{s:"A",t:"s",q:"Milyen stádiumban van szükség műtétre Dupuytren-contracturában?",o:[
+["I. stádiumban",0,"Az I. stádiumban csak csomó van, contractura nincs: megfigyelés."],
+["II–III–IV. stádiumban",1,"Ha már contractura van (MCP 30° felett vagy bármilyen PIP), fasciectomia."],
+["bármelyikben",0,"Az I. stádium nem igényel műtétet."],
+["IV. stádiumban",0,"Nem várunk a végstádiumig: a régi PIP-contractura nehezen oldható."]]},
+{s:"A",t:"s",q:"Csecsemőknél veleszületett csípőficamban a femurfej luxatiójának iránya rendszerint:",o:[
+["centrális",0,"Centrális luxatio traumás vápatörésnél fordul elő."],
+["lefelé",0,"Nem jellemző irány."],
+["előrefelé",0,"Nem jellemző irány."],
+["hátra- és felfelé",1,"A sekély, meredek vápából a fej posterosuperior irányba csúszik ki."]]},
+{s:"A",t:"s",q:"A Pavlik-hám melyik mozgást korlátozza?",o:[
+["extensiót",1,"Flexióban és abductióban tartja a csípőt: az extensiót (és az adductiót) gátolja."],
+["flexiót",0,"A flexiót engedi, sőt fenntartja."],
+["abductiót",0,"Az abductiót engedi; az erőltetett abductio viszont combfejnecrosist okoz."],
+["mindegyiket",0,"Dinamikus eszköz: a rúgkapálás segíti a repozíciót."]]},
+{s:"A",t:"s",q:"A csípőízületi instabilitás jellemzője:",o:[
+["a combfej a helyén van, de luxálható",1,"Instabil csípő: a fej a vápában van, de Barlow-manőverrel kificamítható."],
+["a combfej luxált állapotban van, de reponálható",0,"Ez a ficamodott, de repozálható (Ortolani-pozitív) csípő."],
+["a combfej az ízületen belül kórosan mozgatható",0,"Ez a laza csípő, nem az instabilitás definíciója."]]},
+{s:"A",t:"s",q:"Coxa vara infantumnál a röntgenfelvételen látható jellemző elváltozás, kivéve:",o:[
+["meredek acetabulum",0,"A hallgatói kulcs ezt jelölte kivételnek, de a vápa másodlagosan dysplasiássá válhat. Az biztos, hogy a fokozott antetorsio nem jellemző."],
+["collodiaphysealis szög kisebb, mint 120 fok",0,"Jellemző: a CD-szög 125° alatti, akár 90° alatti."],
+["gyakori álízület",0,"Jellemző: combnyak-pseudarthrosis kb. 40%-ban (Fairbank-háromszög)."],
+["fokozott antetorsio",1,"Ez a kivétel: coxa varában csökkent antetorsio, retrotorsio van. Ezért a kezelés rotációs valgizáló osteotomia (coxa vara + retrotorsio)."]],n:"Javítva: a hallgatói kulcs a „meredek acetabulumot” adta meg, de a tételvázlat (A16) szerint coxa varához retrotorsio társul, így a „fokozott antetorsio” biztosan nem jellemző."},
+{s:"A",t:"s",q:"Melyik csípőízületi mozgás szűkül be jellemzően coxarthrosis esetén, kivéve:",o:[
+["adductio",0,"A kulcs a beszűkülő mozgások közé sorolja."],
+["berotatio",0,"Ez szűkül be elsőként."],
+["kirotatio",1,"A kulcs szerint ez marad leginkább megtartott: a csípő flexiós-adductiós-kirotációs helyzetbe húzódik."],
+["flexio",0,"Beszűkül; a rejtett flexiós contractura Thomas-teszttel mutatható ki."]]},
+{s:"A",t:"s",q:"Trendelenburg-tünet oka:",o:[
+["csípőabductorok elégtelen funkciója",1,"A támaszkodó oldali gluteus medius és minimus elégtelen, ezért az ellenoldali medencefél lesüllyed."],
+["csípőadductorok feszessége",0,"Adductiós contractura látszólagos rövidülést okoz, nem Trendelenburg-tünetet."],
+["kirotatorok gyengesége",0,"Nem ezek tartják vízszintesen a medencét."],
+["berotatorok spasmusa",0,"Nem ezek tartják vízszintesen a medencét."]]},
+{s:"A",t:"s",q:"Mi az os naviculare externum?",o:[
+["járulékos csont a lábon",1,"Járulékos csont a naviculare medialis oldalán, a tibialis posterior tapadásánál fájdalmas lehet."],
+["calcaneonavicularis coalitio",0,"Ez tarsalis coalitio: a rigid lúdtalp oka."],
+["II. metatarsusfej osteochondrosisa",0,"Ez a Köhler II."],
+["az os naviculare osteochondrosisa",0,"Ez a Köhler I."]]},
+{s:"A",t:"s",q:"Pectus carinatum esetén a sternum–csigolya távolság:",o:[
+["csökken",0,"Tölcsérmellkasban (pectus excavatum) csökken."],
+["növekszik",1,"Tyúkmellben a sternum előreugrik, így a távolság nő."],
+["változatlan",0,"A sternum helyzete megváltozik, így a távolság is."]]},
+{s:"A",t:"s",q:"Melyik a leggyakoribb vállficam?",o:[
+["hátulsó",0,"Ritka (epilepsziás roham, áramütés), könnyen elnézik."],
+["beakadt",0,"Nem a leggyakoribb forma."],
+["elülső",1,"Kb. 95%; fiatalokban legalább 70%-ban recidivál."],
+["multidirectionalis",0,"Generalizált ízületi lazaságban fordul elő, ritka."]]},
+{s:"A",t:"s",q:"Milyen könyökízületi mozgásterjedelem elegendő a szokásos napi tevékenységhez?",o:[
+["60 fok flexio-extensio + 60 fok alkari rotatio",0,"Kevés a napi tevékenységhez."],
+["80 fok flexio-extensio + 80 fok alkari rotatio",0,"Kevés a napi tevékenységhez."],
+["100 fok flexio-extensio + 100 fok alkari rotatio",1,"Morrey: 30–130° flexio és 50–50° pronatio-supinatio elég."],
+["120 fok flexio-extensio + 120 fok alkari rotatio",0,"Ennél kevesebb is elegendő."]]},
+{s:"A",t:"s",q:"Melyik izom zsugorodott torticollis muscularis congenitus (ferdenyak) esetén?",o:[
+["m. trapezius",0,"Nem ez rövidül meg."],
+["m. sternocleidomastoideus",1,"Az SCM fibrosisa: a fej az érintett oldalra dől, az áll az ellenoldalra fordul."],
+["m. scalenus anterior",0,"A scalenusok a thoracic outlet syndromában szerepelnek."],
+["m. scalenus posterior",0,"A scalenusok a thoracic outlet syndromában szerepelnek."]]},
+{s:"A",t:"s",q:"Milyen mozgáskorlátozottság észlelhető radioulnaris synostosis esetén?",o:[
+["beszűkült flexio-extensio, megtartott pronatio-supinatio",0,"Fordítva: a csontos híd a rotációt gátolja."],
+["flexio-extensio nincs, pronatio-supinatio megtartott",0,"Fordítva: a humeroulnaris ízület ép."],
+["beszűkült pronatio-supinatio, megtartott flexio-extensio",0,"Nem csak beszűkül: a rotáció teljesen hiányzik."],
+["pronatio-supinatio nincs, flexio-extensio megtartott",1,"A radius és ulna proximalis összenövése miatt rotáció nincs; a könyök hajlítása megtartott."]]},
+{s:"A",t:"s",q:"Mely életkorra jellemző leginkább a subacromialis impingement jelentkezése?",o:[
+["20–30",0,"Neer 1. stádium (25 év alatt) létezik, de ritkábban okoz panaszt."],
+["40–50",1,"Középkorúak degeneratív rotator köpeny betegsége (a kulcs szerinti csúcs)."],
+["50–60",0,"Gyakori, de a kulcs 40–50 évet ad."],
+["60–70",0,"Ekkor inkább már rotator köpeny szakadás, arthropathia."]]},
+{s:"A",t:"s",q:"Mely izmok eredési vagy tapadási területére jellemző fájdalmas tünetegyüttes a lateralis epicondylitis?",o:[
+["m. triceps brachii tapadása",0,"Az olecranonon tapad."],
+["alkari flexor izomcsoport eredése",0,"Ez a medialis epicondylitis (golfkönyök)."],
+["alkari extensor izomcsoport eredése",1,"Teniszkönyök: az extensorok (főleg ECRB) eredésének túlterhelése."],
+["m. biceps brachii tapadása",0,"A tuberositas radiin tapad."]]},
+{s:"A",t:"s",q:"Rotatorköpeny-szakadás melyik izom inas tapadásánál alakul ki leggyakrabban?",o:[
+["m. supraspinatus",1,"A subacromialis térben szorul be, és rossz vérellátású kritikus zónája van."],
+["m. teres minor",0,"Ritkán szakad."],
+["m. subscapularis",0,"Ritkább, főleg elülső ficam után."],
+["m. infraspinatus",0,"Ritkábban, többnyire a supraspinatus-szakadás továbbterjedéseként."]]},
+{s:"A",t:"s",q:"Mi az etiológiája a Volkmann-féle ischaemiás contracturának?",o:[
+["szorosan felhelyezett gipszrögzítés miatt kialakult keringészavar",1,"A kulcs szerint ez: az alkari flexorok ischaemiás necrosisa, majd fibrosisa (compartment syndroma)."],
+["trauma hatására kialakuló érsérülés",0,"Supracondylaris törés is okozhat ilyet, de a vizsgakulcs a szoros gipszet adja."],
+["veleszületett érbetegség okozta keringészavar",0,"Szerzett kórkép."],
+["súlyos égés",0,"Az égés hegcontracturát okoz, nem Volkmann-contracturát."]]},
+{s:"A",t:"s",q:"Mi jellemző a befagyott váll szindrómára?",o:[
+["fájdalmas mozgáskorlátozottság + röntgenfelvételen előrehaladott arthrosis",0,"Arthrosisban az RTG-n eltérés van; befagyott vállban nincs."],
+["fájdalmatlan mozgásbeszűkülés + röntgenfelvételen előrehaladott arthrosis",0,"Befagyott vállban fájdalom van, arthrosis nincs."],
+["erős fájdalom megtartott mozgás mellett, röntgeneltérés nélkül",0,"A turbó kulcs ezt jelöli, de hibásan: a lényeg éppen az aktív és passzív mozgás beszűkülése."],
+["fájdalmas mozgáskorlátozottság röntgeneltérés nélkül",1,"Capsulitis adhaesiva: zsugorodó tok, fájdalmas beszűkülés (először a kirotáció), a képalkotó negatív."]],n:"A turbó kulcs itt a C-t jelöli; tankönyv szerint a D a helyes."}
+);
+
+Q.push(
+{s:"B",t:"m",q:"Krónikus osteomyelitisek röntgenképére jellemző:",o:[
+["vaskos periostealis reakció",1,"Tartós gyulladásra a periosteum vastag új csontköpennyel (involucrum) reagál."],
+["foltos lyticus-durva scleroticus területek a velőűrben",1,"Kevert kép: a lysis a tályogüregeknek, a sclerosis a reaktív csontképzésnek felel meg."],
+["az érintett csont megvastagodása, sclerosisa",1,"Reaktív sclerosis, megvastagodott diaphysis."],
+["sequesterképződés",1,"Elhalt csontdarab (sequester); CT mutatja a legjobban."],
+["tisztán lyticus laesio periostealis reakció nélkül",0,"Ez inkább korai akut fázisra vagy tumorra (pl. óriássejtes) jellemző, nem krónikus osteomyelitisre."]]},
+{s:"B",t:"m",q:"A myelomeningocele következménye lehet:",o:[
+["pozitív Lasègue-tünet",0,"A Lasègue a gyökizgalom (discushernia) jele, nem bénulásé."],
+["hyperaesthesia",0,"Az érzés a laesio alatt kiesik (anaesthesia), nem fokozódik."],
+["vizelési-székelési zavar",1,"A sacralis gyökök kiesése neurogen hólyagot és beleket okoz."],
+["alsó végtagi areflexia",1,"Alsó motoneuron-károsodás: a reflexek kiesnek."],
+["petyhüdt bénulás",1,"A laesio szintje alatt petyhüdt bénulás és érzéskiesés."]]},
+{s:"B",t:"m",q:"A rheumatoid arthritis I. stádiumára jellemző, kivéve:",o:[
+["subluxatio az ízületben",1,"Kivétel: a subluxatio előrehaladott (III–IV.) stádium jele."],
+["maradandó contractura",1,"Kivétel: maradandó contractura késői szövődmény."],
+["ízületi mozgástartomány mérsékelten beszűkült",0,"Korán is lehet mérsékelt beszűkülés (synovitis, fájdalom), tehát jellemző."],
+["ízület körüli csontokon diffúz osteoporosis",0,"A periarticularis osteoporosis a legkorábbi RTG-jel, tehát jellemző."],
+["aspecifikus synovitis",0,"Az I. stádium lényege az aspecifikus synovitis."]]},
+{s:"B",t:"m",q:"Akut osteomyelitis kezelése:",o:[
+["ágynyugalom a beteg otthonában",0,"Kórházi ellátást igényel (iv. antibiotikum, monitorozás, esetleg műtét)."],
+["széles spektrumú, majd célzott antibiotikus kezelés",1,"Tenyésztés után széles, majd célzott, csontban jól dúsuló AB 4–6 hétig."],
+["gipszkötésben nyugalomba helyezzük a végtagot",1,"Nyugalomba helyezés gipszsínnel csökkenti a fájdalmat."],
+["hemokultúra septicus lázmenet esetén",1,"Az antibiotikum előtt haemocultura a kórokozó azonosítására."],
+["3 napos eredménytelen konzervatív kezelés után a csont trepanatiója",1,"Ha 2–3 nap alatt nem javul (tályog), csontfúrás, drainage."]]},
+{s:"B",t:"m",q:"Alsó ugróízületi arthrosis okozta fájdalom esetén ajánlható kezelés:",o:[
+["fizioterápia, NSAID gyógyszerek",1,"A konzervatív kezelés alapja."],
+["speciális ortopéd cipő",1,"Az ízületet rögzítő, gördülő talpú cipő csökkenti a mozgással járó fájdalmat."],
+["betét",0,"A kulcs nem jelöli: a betét a boltozatot támasztja, a subtalaris ízületet nem rögzíti."],
+["műtét",1,"Súlyos esetben subtalaris arthrodesis."]]},
+{s:"B",t:"m",q:"A szokványos (habitualis) vállficam kialakulását elősegítő tényezők:",o:[
+["hypoplasiás vápa",1,"A sekély, dysplasiás glenoid a habitualis ficam egyik fő oka."],
+["laza ízületi tok",1,"A tok-labrum komplexum elégtelensége instabilitást okoz."],
+["rotatorköpeny-szakadás",1,"A dinamikus stabilizátorok kiesése instabilitáshoz vezet."],
+["humerusfej darabos törése",0,"Ez a ficam kísérő sérülése, nem a habitualis ficamra hajlamosító tényező."],
+["nem kellően kezelt traumás vállficam",1,"A gyógyulatlan Bankart-laesio recidiváló ficamhoz vezet."]]},
+{s:"B",t:"m",q:"Arthritis purulentában:",o:[
+["az ízület középállásban van",1,"A tok térfogata középhelyzetben a legnagyobb, ezért a beteg ide tartja a fájdalom miatt."],
+["az ízület flexiós contracturában van",0,"A kulcs nem jelöli: akut fázisban védekező középtartás van, nem rögzült contractura."],
+["a tünetek lassan, lappangva alakulnak ki",0,"A lassú, lappangó kezdet a tuberculosisra jellemző."],
+["korán kialakul magas láz, elesettség, hidegrázás",1,"Gyorsan progrediáló, szisztémás tünetekkel járó fertőzés."],
+["ízületi porc hamar destruálódik",1,"A genny enzimei órák-napok alatt pusztítják a porcot: sürgős drainage kell."]]},
+{s:"B",t:"m",q:"Praearthrosisos csípőnél milyen műtéti megoldás ajánlható?",o:[
+["csípőarthroplastica",0,"A protézis végstádiumú arthrosis kezelése; praearthrosisban a deformitást korrigáljuk."],
+["femurosteotomia a combcsont proximalis végén",1,"Varizáló vagy valgizáló osteotomia a terhelés és a fedettség javítására."],
+["medenceosteotomia",1,"Salter, Pemberton, Chiari, Ganz: a fej fedettségének javítása."],
+["vápatetőképzés",1,"A vápatető kiegészítése növeli a terhelő felületet."],
+["trochanter lehelyezés",1,"A magasan álló trochanter distalizálása javítja az abductorok erőkarját."]]},
+{s:"B",t:"m",q:"Torticollis congenitus muscularis:",o:[
+["öröklődő fejlődési rendellenesség",0,"Nem öröklött: méhen belüli helyzet vagy szülési trauma okozza."],
+["veleszületett izomzsugorodás",1,"Az SCM fibrosisa, rövidülése."],
+["oka a m. sternocleidomastoideus veleszületett hiánya",0,"Az izom nem hiányzik, hanem fibrotikus és rövid."],
+["gyakran más fejlődési rendellenességgel (csípőficam, dongaláb) együtt jelentkezik",1,"Közös méhen belüli ok: ferdenyaknál mindig vizsgáld a csípőt."],
+["fej az érintett oldali váll felé dől, az arc aszimmetrikus",1,"A fej a rövid izom felé dől, az áll ellenoldalra fordul; kezeletlenül arcaszimmetria."]]},
+{s:"B",t:"m",q:"Ha discusherniánál az L5 gyök érintett:",o:[
+["a fájdalom a kisujjba sugárzik",0,"A kisujj és a talp külső széle az S1 dermatomája."],
+["Achilles hypo- vagy areflexia van",0,"Az Achilles-reflex S1-es; L5-nél nincs jellegzetes reflexkiesés."],
+["a herniatio általában az L4–5 között van",1,"A discus az alatta kilépő gyököt nyomja: L4–L5 discus → L5 gyök."],
+["a beteg nem tud sarkon állni",1,"A dorsalflexio (sarkon állás) L5-ös funkció."],
+["a m. extensor hallucis longus gyengült",1,"Az EHL az L5 kulcsizma."]]},
+{s:"B",t:"m",q:"Arthritis purulenta kezelése:",o:[
+["korai passzív tornáztatás",1,"A drainage után a korai passzív mozgatás segíti a porc táplálását és megelőzi az összenövéseket."],
+["széles spektrumú, majd célzott antibiotikum",1,"Punctio, tenyésztés után iv. antibiotikum."],
+["szívó-öblítő drén",1,"A genny folyamatos eltávolítása kíméli a porcot."],
+["subtotalis synovectomia eredménytelen konzervatív terápia esetén",1,"Ha az öblítés és az AB nem elég: debridement, synovectomia."],
+["párakötés, observatio",0,"Sürgős állapot: órákon belüli drainage kell, a megfigyelés elfogadhatatlan."]]},
+{s:"B",t:"m",q:"Sudeck-szindróma első stádiumára jellemző:",o:[
+["heves fájdalom",1,"Aránytalanul nagy fájdalom kisebb sérülés (gyakran gipsz) után."],
+["ízületi contracturák, mérsékelt fájdalom",0,"Ez a II. (krónikus) stádium."],
+["szederjes, hűvös, livid bőr",0,"Ez a II. stádium: hűvös, nyirkos bőr."],
+["foltos atrophia a csontokban",0,"A foltos csontatrophia a II. stádiumban látszik RTG-n (a turbó ezt kézzel áthúzta)."],
+["oedemás, meleg, száraz bőr",1,"Az akut fázis gyulladásszerű: piros, meleg, duzzadt végtag."]]},
+{s:"B",t:"m",q:"Spondylolysis:",o:[
+["csigolyaív szakadása",1,"Az ív folytonossághiánya (degeneráció vagy fejlődési zavar, fáradásos törés)."],
+["csigolyaív-szakadás a gerinc előrecsúszásával",0,"Ha előrecsúszás is van, az már spondylolisthesis."],
+["leggyakrabban az V. ágyéki csigolyán fordul elő",1,"L5 70%, L4 25%."],
+["az ívszakadás az arcusok eredésénél van",0,"Nem a pediculusnál, hanem a pars interarticularison."],
+["az ívszakadás az interarticularis ívszakaszon van",1,"A pars interarticularis defektusa (félferde felvételen „nyakörves skót terrier”)."]]},
+{s:"B",t:"m",q:"Dysplasia coxae congenita jellemzői:",o:[
+["az egész csípőízület fejletlen",1,"A vápa, a fej és a tok is érintett."],
+["csak a femur fejletlen",0,"Elsősorban a vápa fejletlen, de az egész ízület érintett."],
+["ízületi vápa sekély, vápatető meredekebb",1,"Meredek, sekély, ovális acetabulum."],
+["gyakran késik a femurfej csontosodási magjának megjelenése",1,"Jellegzetes RTG-jel."],
+["a collodiaphysealis szög kisebb a normálisnál",0,"Fordítva: DDH-ban coxa valga (CD-szög 140° felett) és fokozott antetorsio van."]]},
+{s:"B",t:"m",q:"Infantilis cerebralis paresises gyermekre jellemző:",o:[
+["keze ügyetlen, supinatiós contractura",0,"Spasztikus felső végtagra flexio-pronatio jellemző, nem supinatio."],
+["keze ügyetlen, pronatiós spasmus",1,"Hajlított könyök és csukló, pronált alkar."],
+["pozitív Babinski-reflex",1,"Felső motoneuron-károsodás jele."],
+["ínreflexek kiestek",0,"Felső motoneuron-károsodásban a reflexek fokozottak."],
+["flektált térdekkel jár, sarkát nem teszi le",1,"Térdflexio és equinus (lábujjhegyen járás), diplegiában ollójárás."]]},
+{s:"B",t:"m",q:"Térdzárat okozhat:",o:[
+["a m. quadriceps szakadása",0,"Az aktív nyújtás kiesik, de nincs mechanikus beakadás."],
+["meniscus szakadása",1,"Főleg kosárfülszakadás: a dislokált darab beakad."],
+["szabad test",1,"Pl. osteochondrosis dissecans fragmentuma beékelődik."],
+["keresztszalag-szakadás vagy -lazaság",0,"Instabilitást, kicsúszást okoz, nem zárat."]]},
+{s:"B",t:"m",q:"Csecsemőkori gennyes csípőízületi arthritis szövődménye lehet:",o:[
+["femurfejnecrosis",1,"Az intracapsularis nyomás elszorítja a fej ereit."],
+["femurfej luxatiója",1,"A megnyúlt tok és a gennyes folyadék kitolja a fejet."],
+["femurfej felszívódása",1,"A porcos fej elpusztulhat és felszívódhat."],
+["septicus állapot",1,"Csecsemőkorban gyorsan generalizálódhat."]]},
+{s:"B",t:"m",q:"Extraabdominalis desmoid:",o:[
+["kötőszöveti eredetű fibromatosis",1,"Agresszív fibromatosis, fibroblast-eredetű."],
+["lap szerint szűri be az izmokat, izomcontracturát okoz",1,"Infiltratív növekedés, contractura."],
+["alacsony malignitású, áttétet ritkán ad",0,"A kulcs nem jelöli: a desmoid nem ad áttétet, de lokálisan agresszív és gyakran kiújul."],
+["kezelése többnyire sebészi",1,"Széles excisio; kiújulásra hajlamos."]]},
+{s:"B",t:"m",q:"A dystrophia musculorum progressiva (Duchenne):",o:[
+["kisgyermekkorban kezdődik",1,"Kezdet 3–5 évesen: ügyetlen járás, elesések, Gowers-jel."],
+["fiatal felnőttkorban kezdődik",0,"A későbbi kezdet a Becker-típusra jellemző."],
+["többnyire nemhez (fiú) kötött recesszív öröklődésmenetet mutat",1,"X-hez kötött recesszív, a dystrophin hiánya."],
+["a lábikra hypertrophiája észlelhető",1,"Pseudohypertrophia: zsír és kötőszövet szaporodik."],
+["harántcsíkolt izomzatban meszesedések alakulnak ki",0,"Az izom zsírosan-kötőszövetesen degenerálódik, nem meszesedik."]]},
+{s:"B",t:"m",q:"Rheumatoid arthritis esetén:",o:[
+["röntgenfelvételen a csontok diffúz osteoporosisa látható",1,"Periarticularis osteoporosis, erosiók, osteophyta nélkül."],
+["ismétlődő synovitis az inak, tok, ízületi felszín pusztulásához vezet",1,"A pannus roncsolja a porcot, csontot, szalagokat, inakat."],
+["subcutan rheumás csomók jelentkeznek",1,"Főleg az alkar extensor oldalán."],
+["tengelydeviáció alakul ki",1,"Ulnaris deviatio, valgus térd."],
+["specifikus synovitis alakul ki",0,"Aspecifikus synovitis; „specifikus” a tbc-s gyulladás."]]},
+{s:"B",t:"m",q:"II. típusú osteogenesis imperfecta:",o:[
+["rendszerint letalis",1,"A Sillence II. típus születéskor vagy röviddel utána letális."],
+["jellemzőek rá a méhen belüli fracturák",1,"Már intrauterin többszörös törések."],
+["vékony corticalisok, mészszegény csontozat",1,"Az I. típusú kollagén súlyos zavara."],
+["autoszomális domináns öröklődésmenetű",0,"A kulcs nem jelöli: a II. típust a klasszikus beosztás recesszívnek tanítja."],
+["törések csak később, nem túl gyakran jelentkeznek, sclerák kékek, ízületi lazaság van",0,"Ez az enyhe I. típus leírása."]]},
+{s:"B",t:"m",q:"Perthes-betegség klinikai tünetei:",o:[
+["intermittáló sántítás",1,"Hetek óta változó erősségű sántítás."],
+["csípőbe, combba, térdbe sugárzó fájdalom",1,"A térdbe sugárzó fájdalom miatt a csípőt is vizsgálni kell."],
+["flexiós contractura",1,"Előrehaladott esetben flexiós-adductiós contractura."],
+["csípő berotatiója korlátozott",1,"Kulcstünet: a berotáció jelentősen beszűkül."],
+["jelentős végtagrövidülés az érintett oldalon",0,"Legfeljebb enyhe rövidülés van, jelentős nem."]]},
+{s:"B",t:"m",q:"Hallux rigidusos betegünknek javaslunk:",o:[
+["műtétet",1,"Korán cheilectomia, előrehaladott esetben arthrodesis vagy protézis."],
+["gördülőtalpat",1,"A gördülőtalp átveszi az MTP ízület dorsalflexióját lépéskor."],
+["speciális betétet",1,"A merevítő betét csökkenti az MTP ízület mozgását."],
+["járógépet",0,"Túlzott eszköz, nem indokolt."]]},
+{s:"B",t:"m",q:"Rheumatoid arthritis IV. stádiumára jellemző:",o:[
+["súlyos ízületi destructio",1,"Végstádium: porc és csont pusztulása."],
+["ankylosis",1,"Fibrosus vagy csontos ankylosis."],
+["akut synovitis",0,"Az akut synovitis az I. stádium jele."],
+["tengelydeviatio, subluxatio",1,"Szalag- és tokpusztulás miatt."]]},
+{s:"B",t:"m",q:"A Scheuermann-féle betegség 2. stádiumára jellemző:",o:[
+["hanyagtartás, fáradékonyság",0,"Ez az I. stádium (8–10 év), panasz nélkül."],
+["fixált, merev kyphoticus hátgerinc",1,"A II. stádiumban (12–18 év) a gerinc merevvé válik."],
+["intenzív fájdalom terheléskor",1,"Fájdalom üléskor, terheléskor."],
+["kyphosis, mely aktív izomerővel még korrigálható",0,"A korrigálható kyphosis az I. stádiumra (vagy tartási kyphosisra) jellemző."],
+["ékcsigolyák",1,"A II. stádiumban jelennek meg az RTG-jelek."]]},
+{s:"B",t:"m",q:"Arthritis transitorica coxae jellemzői:",o:[
+["hirtelen fellépő térd- vagy csípőfájdalom, sántítás",1,"Akut csípő-, comb- vagy térdfájdalom 3–10 éves fiúkban."],
+["röntgenfelvételen femurfej-destructio",0,"Femurfej-destrukció Perthes vagy szeptikus arthritis jele; coxitisben az RTG ép."],
+["serosus synovitis",1,"Aszeptikus synovitis; UH-n ízületi folyadék."],
+["anamnézisben 1–2 héttel korábban bakteriális vagy vírusinfectio",1,"Jellemzően felső légúti hurut után."],
+["fájdalmas a csípő adductiója, berotatiója, extensiója",1,"Flexiós-abductiós-kirotációs tartás; a berotáció szűkül, fáj."]]},
+{s:"B",t:"m",q:"Gyakoribb ortopéd sebészi beavatkozások rheumatoid arthritisben:",o:[
+["synovectomia",1,"Korai synovectomia lassítja a pusztulást."],
+["tengelykorrekciós osteotomiák",1,"A deformitások korrekciója."],
+["gyulladásos góc kikaparása a csontban",0,"Ez osteomyelitis kezelése, RA-ban nem jellemző."],
+["endoprothesis beültetés",1,"Térd, csípő, MCP arthroplastica."],
+["lágyrészműtétek; ínvarratok, lágyrészfelszabadítás",1,"Pl. extensor ínszakadás varrata."]]},
+{s:"B",t:"m",q:"A dongaláb kezelési elve:",o:[
+["korrekciós gipszkötések, eredménytelenség esetén műtét",1,"Mindig a konzervatív kezelés az első, a műtét csak utána."],
+["konzervatív, melyet a születés után 1 hónapos korban kezdünk",0,"Nem várunk egy hónapot."],
+["konzervatív, melyet a születés után az első héten kezdünk",1,"Ponseti: hetente cserélt redressziós gipsz már az első héttől."],
+["konzervatív, melyet már járó gyereknél kezdünk",0,"Túl késő."],
+["műtéti minden esetben",0,"A legtöbb láb konzervatívan (+ percutan Achillotomia) korrigálható."]]},
+{s:"B",t:"m",q:"Infantilis cerebralis paresis tünetei:",o:[
+["spasticitás",1,"A leggyakoribb, spasztikus forma."],
+["gyakori csonttörések",0,"Ez az osteogenesis imperfectára jellemző."],
+["dyskinesis",1,"Dyskineticus (athetoid) forma is létezik."],
+["areflexia",0,"Felső motoneuron-laesio: hyperreflexia."],
+["gyakran szellemi visszamaradás",1,"Főleg tetraplegiában, gyakran epilepsziával."]]},
+{s:"B",t:"m",q:"Sprengel-féle deformitás:",o:[
+["lapocka veleszületett magas állása",1,"A scapula nem száll le C4–C6 szintjéről; a kar abductiója beszűkül."],
+["nyakcsigolyák fejlődési rendellenességéhez társulhat",1,"Gyakran Klippel-Feil-syndromával, omovertebralis híddal."],
+["ferdenyak, a m. sternocleidomastoideus hegesedése miatt",0,"Ez a torticollis muscularis."],
+["járulékos borda az utolsó nyakcsigolyáról eredve",0,"A nyaki borda a thoracic outlet syndroma oka."],
+["az ulna veleszületett deformitása",0,"Nincs köze a lapockához."]]}
+);
+
+Q.push(
+{s:"B",t:"m",q:"Paget-kórra jellemző:",o:[
+["a csontok anyagcserezavara",1,"Kóros csontátépülés: előbb lysis, majd rendezetlen sclerosis."],
+["kb. 5%-ban malignizálódhat",1,"A kulcs szerint kb. 5% (osteosarcoma); a modern adatok 1% alattit mondanak."],
+["fonatos csontszerkezet a röntgenképen",1,"Vastag, durva trabeculák, megnagyobbodott csont."],
+["fokozódó izomgyengeség, nehezített lépcsőjárás",0,"Ez proximalis myopathiára jellemző; a Paget csontfájdalmat, görbülést, nagyothallást okoz."],
+["jellemző szövettan: cementvonalak",1,"Mozaikszerű szerkezet cementvonalakkal."]],n:"Vitatott: a régi kulcs a „kb. 5%-os malignizációt” igaznak veszi, a tételvázlat 1% alattit ír. A vizsgán valószínűleg a régi kulcs szerinti válasz számít."},
+{s:"B",t:"m",q:"Scoliosis kezelése fűzővel javallt, ha:",o:[
+["a gerincgörbület kevesebb mint 15 Cobb-fok",0,"20° alatt torna elég."],
+["a gerincgörbület 15–40 Cobb-fok között van",1,"Növésben lévő gyermeknél torna + fűző (20–40°)."],
+["a skeletalis érés után",0,"Csontérés után (Risser 4–5) a fűző már nem hat."],
+["40–70 fokos gerincgörbület esetén",0,"40° felett általában műtét jön szóba."],
+["40–70 fokos görbület esetén 6–10 éves korban a tervezett műtét idejéig",1,"Korai kezdetű súlyos görbületnél a fűző áthidaló kezelés a műtétig."]]},
+{s:"B",t:"m",q:"Infantilis cerebralis paresis diplegia jellemzői:",o:[
+["koraszülötteknél gyakori",1,"A periventricularis leukomalacia a koraszülöttek jellemző károsodása."],
+["kiváltó oka perinatalis agyi anoxia",1,"Perinatalis hypoxia a fő ok."],
+["a két alsó végtagra lokalizálódik",1,"A lábak jobban érintettek, mint a karok; ollójárás."],
+["féloldali lokalizációjú",0,"Ez a hemiplegia."],
+["mind a négy végtagra lokalizálódik",0,"Ez a tetraplegia."]]},
+{s:"B",t:"m",q:"Arthrogryposis jellemzői:",o:[
+["veleszületett betegség",1,"Születéskor fennálló többízületi contractura."],
+["ízületek mozgáspályája beszűkült",1,"Merev ízületek."],
+["ízületkörüli izomzat fejletlen, esetleg hiányozhat",1,"Az izmok fibrotikusak vagy hiányoznak."],
+["gyakori a könyök és térd extensiós contracturája",1,"Jellegzetes tartás: nyújtott könyök, térd."],
+["kék sclerák, póklábszerű ujjak",0,"Kék sclera: OI; póklábszerű ujjak: Marfan."]]},
+{s:"B",t:"m",q:"Coxa vara infantum esetén:",o:[
+["a betegség veleszületett",1,"A combnyak csontosodási zavara, 3–4 évesen ismerik fel."],
+["Trendelenburg-tünet pozitív",1,"A magasan álló trochanter miatt rövid az abductorok erőkarja."],
+["collodiaphysealis szög kisebb, mint 130–140 fok",1,"Coxa vara: CD-szög 125° alatt, akár 90° alatt."],
+["gyakori a pseudarthrosis a combnyakon",1,"Kb. 40%-ban (Fairbank-háromszög)."],
+["korlátozott a csípő abductiója",1,"A varus nyak mechanikusan gátolja az abductiót."]]},
+{s:"B",t:"m",q:"Infantilis cerebralis paresises gyermeknél végzett gyakoribb műtétek:",o:[
+["adductor tenotomia, illetve hátrahelyezés",1,"Az adductor-spasmus (ollójárás, csípőficam-veszély) oldása."],
+["valgizáló femurosteotomia",0,"CP-ben a csípő eleve valgus-antetorsiós, ezért varizáló OT kell."],
+["varizáló derotatiós femurosteotomia",1,"A subluxálódó, valgus-antetorsiós csípő centrálása."],
+["térdízületi izmok tenotomiája, achillotomia",1,"Hamstring- és Achilles-hosszabbítás a térdflexio és az equinus ellen."],
+["végtagrövidítés",0,"Nem jellemző CP-műtét."]]},
+{s:"B",t:"m",q:"Milyen tüneteket keresünk az újszülött csípővizsgálatakor?",o:[
+["csípőtáji duzzanat, melegebb bőr, fluktuáció",0,"Ezek gyulladás (szeptikus arthritis) jelei, nem DDH-é."],
+["luxálhatóság jelét",1,"Barlow: adductióban a fej kificamodik."],
+["repozíciós-reluxatiós jelet",1,"Ortolani: abductióban kattanással repozálódik."],
+["csípőfájdalom-érzékenység jelét",0,"A DDH fájdalmatlan."]]},
+{s:"B",t:"m",q:"Achondroplasiával együtt jár:",o:[
+["normál törzs, hosszú végtagok",0,"Fordítva: rövid végtagok."],
+["normál törzs, rövid végtagok",1,"Dysproportionalis (rhizomelicus) törpenövés."],
+["szellemi retardáció",0,"Az értelem normális."],
+["puha csontozat, görbült végtagok",0,"Ez rachitis/osteomalacia; achondroplasiában a csontok vaskosak (a crus varum persze előfordul)."],
+["nagy fej, lapos orr, széles orrgyök",1,"Széles koponyatető, előugró homlok, mély orrgyök."]]},
+{s:"B",t:"m",q:"Patella chondropathia tünete:",o:[
+["a térd nyújtásának korlátozottsága",0,"Nem jellemző."],
+["becsípődéses tünet",0,"Becsípődést meniscus vagy szabadtest okoz."],
+["pozitív Zohlen-jel (fájdalom patella nyomására)",1,"A patellát a femurra nyomva, quadriceps-feszítéskor fáj."],
+["fájdalom a térd hajlított helyzetében",1,"Hosszú ülés, guggolás, lépcsőn lefelé járás során fáj."]]},
+{s:"B",t:"m",q:"A Klippel–Feil-szindrómához tartozik:",o:[
+["ferde nyak, ovális arc",0,"A ferde nyak arcaszimmetriával a torticollis muscularisra jellemző."],
+["nyakcsigolya-deformitások, fúziók",1,"Két vagy több nyakcsigolya fúziója (blokkcsigolya)."],
+["rövid nyak, lenőtt haj",1,"A klasszikus triász része (alacsony hajhatár)."],
+["beszűkült a cervicalis gerinc mozgástartománya",1,"A triász harmadik eleme."],
+["scapula magas állásával járhat együtt",1,"Gyakran társul Sprengel-deformitással."]]},
+{s:"B",t:"m",q:"Abszolút műtéti indikáció lumbalis discusherniánál:",o:[
+["izombénulás",1,"Fokozódó bénulás sürgős dekompressziót igényel."],
+["cauda equina-szindróma",1,"Kétoldali tünet, nyeregzsibbadás, incontinentia: sürgős műtét."],
+["pozitív Lasègue-tünet",0,"Gyökizgalom jele; konzervatívan is kezelhető."],
+["érzészavar",0,"Önmagában nem abszolút indikáció."]]},
+{s:"B",t:"m",q:"Exostosis cartilaginea multiplex:",o:[
+["eltévedt porccsírák a csöves csontok metaphysiseiben",1,"A fuga porcsejtjei oldalra kerülve porcsapkás kinövést képeznek."],
+["minden csonton lehetséges",1,"Bármely enchondralisan csontosodó csonton (főleg hosszú csöves csontokon)."],
+["a csontok és ízületek deformálódását okozhatja",1,"Görbülés, rövidülés, ízületi deformitás."],
+["másodlagosan chondrosarcoma alakulhat ki belőlük",1,"Malignizáció 2–5%: felnőttkorban növekvő exostosis gyanús."],
+["nyomhatja a környező izom-, idegképleteket",1,"Ér-, ideg-, ín-compressio."]]},
+{s:"B",t:"m",q:"Synovialis sarcoma:",o:[
+["fiatal felnőttkorban jelentkezik",1,"Jellemzően 15–40 év között."],
+["időskorban jelentkezik",0,"Fiatal felnőttek daganata."],
+["évekig változatlan méretben fennállhat",1,"Lassan nő, ezért gyakran benignusnak vélik."],
+["igen malignus, radikális sebészi eltávolítása javallt",1,"Magas malignitású lágyrész-sarcoma."],
+["alacsony malignitású, marginális excisio elegendő",0,"Magas malignitású: széles, radikális resectio kell."]]},
+{s:"B",t:"m",q:"Ha discusherniánál az S1 gyök érintett, a neurológiai tünetek:",o:[
+["Achilles-reflex kiesése",1,"Az Achilles-reflex S1-es."],
+["hypaesthesia a comb hátsó-külső felszínén",1,"Az S1 dermatoma a comb és lábszár hátsó-külső részén, a talp külső szélén és a kisujjon fut."],
+["lábujjhegyen állás nehezített",1,"A plantarflexio (triceps surae) S1-es funkció."],
+["sarkon állás nehezített",0,"Ez L5."],
+["patellareflex gyengült",0,"Ez L4 (L3–L4)."]]},
+{s:"B",t:"m",q:"Veleszületett csípőficam és dysplasia röntgentünetei:",o:[
+["vápatetőszög nagyobb, mint 30 fok",1,"Meredek vápatető (acetabularis index)."],
+["combnyak felső végének a vápafenéktől mért távolsága megnő",1,"A fej lateral és felfelé tér ki."],
+["Kopits-négyszög torzult",1,"A négyszög paralelogrammává torzul."],
+["Wiberg-szög meghaladja a 40 fokot",0,"DDH-ban a CE-szög csökken (20° alá); 40° felett protrusio acetabuli."],
+["Ménard–Shenton-vonal íve megszakad",1,"A combnyak alsó és a foramen obturatum felső széle nem folyamatos ív."]]},
+{s:"B",t:"m",q:"A dongaláb-deformitás lényege:",o:[
+["contracturák a láb egyes ízületeiben, lágyrészzsugorodás",1,"A talus körüli contracturák, a hosszú flexorok rövidülése."],
+["calcaneus valgus állásban",0,"Fordítva: a sarok varusban áll."],
+["felső ugróízület flexióban",1,"Equinus (plantarflexio) állás."],
+["előláb supinatióban",1,"Az előláb adducált, supinált, flektált."],
+["os naviculare medial felé subluxálódik a talusfejen",1,"Ez okozza az előláb adductióját."]]},
+{s:"B",t:"m",q:"A teniszkönyök:",o:[
+["a medialis humerus epicondylus direkt nyomásérzékeny",0,"Teniszkönyökben a lateralis epicondylus érzékeny (medialis a golfkönyök)."],
+["oka az alkar extensor izmainak túlerőltetése",1,"Az ECRB eredésének túlterheléses tendinosisa."],
+["a fájdalom provokálható az alkari extensor izmok passzív nyújtásával",1,"Passzív ujj- és csuklóflexio, illetve ellenállással szembeni extensio (Cozen) fáj."],
+["többnyire műtétet végzünk",0,"Többnyire konzervatív; Hohmann-műtét csak sikertelenség esetén."],
+["többnyire konzervatív kezelés elegendő",1,"Kímélet, NSAID, ortézis, steroid injekció."]]},
+{s:"B",t:"m",q:"Perthes-betegség etiológiájában szerepet játszik:",o:[
+["hormonháztartás zavara",0,"Nem oki tényező (az endokrin zavar az epiphyseolysisnél jön szóba)."],
+["vírusfertőzés",0,"Megelőzheti a coxitist, de nem közvetlen oka a necrosisnak."],
+["neurogen arthropathia",0,"Ez a Charcot-ízület."],
+["femurfej vérellátási zavara",1,"A combfej-epiphysis avascularis necrosisa."],
+["intraarticularis nyomásnövekedés",1,"A (rosszul kezelt) coxitis folyadékgyülemé elnyomja a végartériákat."]]},
+{s:"B",t:"m",q:"Lúdtalp kezelése gyermekkorban:",o:[
+["korán, 1–2 éves kortól betét viselése",0,"Ilyenkor a lapos láb élettani; a boltozat 6–10 éves korra alakul ki."],
+["aktív torna",1,"Lábtorna a boltozatot tartó izmok erősítésére."],
+["súlyos esetben műtéti korrekció (calcaneo-stop)",1,"Mobilis, súlyos sarok-valgusnál gyermekkorban."],
+["szupináló sarokemelés",1,"6 év alatt supináló sarokék."],
+["fixált, inflammált lúdtalpnál ágynyugalom, párakötés",1,"Akut, gyulladt lúdtalpnál kímélet."]]},
+{s:"B",t:"m",q:"Osteoporoticus gerinc okozta klinikai tünetek:",o:[
+["testmagasság-csökkenés",1,"A csigolyák kompressziója miatt."],
+["krónikus, álláskor is jelentkező hátfájdalom",1,"Statikus terhelésre fokozódó fájdalom."],
+["lumbalis csigolyák feletti helyi fájdalom",1,"Friss kompressziós törés helyén."],
+["csigolyák kompressziós fracturája",1,"Ék- vagy halcsigolya, fokozott kyphosis."],
+["reflexkiesések, pozitív Lasègue-tünet",0,"Gyöki tünet nem jellemző."]]},
+{s:"B",t:"m",q:"Osteochondrosis capitis femoris juvenilis (Perthes-kór) előfordulása:",o:[
+["fiúknál négyszer gyakoribb",1,"Fiúk túlsúlya (4–5:1)."],
+["lányoknál négyszer gyakoribb",0,"Fordítva."],
+["3–11 éves korban",1,"Leggyakrabban 4–8 évesen."],
+["prepubertásban",0,"A serdülőkor az epiphyseolysis időszaka."],
+["gyakran transitoricus arthritis után",1,"A kulcs szerint igen (rosszul kezelt coxitis után); modern adatok szerint a coxitisek csak 1–3%-ából lesz Perthes."]]},
+{s:"B",t:"m",q:"Perthes-betegség röntgentünetei:",o:[
+["coxa valga deformitás",0,"Coxa plana és coxa magna alakul ki, nem valga."],
+["femurfej csontmagja feltöredezett, lelapult",1,"Fragmentáció, lapos fej."],
+["femurfej hátra- és lefelé diszlokálódott",0,"Ez az epiphyseolysis jele."],
+["femur metaphysise kiszélesedett, cystosusan felritkult",1,"Metaphysealis cysták, kiszélesedés."],
+["vápatető atrophiás, hullámos lefutású",1,"A vápa is átépül."]]},
+{s:"B",t:"m",q:"Juvenilis csontcystára jellemző:",o:[
+["tumorszerű csontelváltozás",1,"Nem valódi daganat, a tumorszerű laesiók közé tartozik."],
+["rövid csöves csontokban fordul elő",0,"Elsősorban hosszú csöves csontokban."],
+["hosszú csöves csontokban, humerusban fordul elő",1,"Proximalis humerus, proximalis femur metaphysise."],
+["gyakran az elvékonyodott corticalis patológiás törése az első tünet",1,"Törésig tünetmentes („leesett fragmentum” jel)."],
+["típusos éjjeli, szalicilátokra szűnő fájdalom az első tünet",0,"Ez az osteoid osteoma jellemzője."]]},
+{s:"B",t:"m",q:"Carpal-tunnel szindróma esetén:",o:[
+["a n. ulnaris ellátási területén paraesthesiák alakulnak ki",0,"A IV–V. ujj zsibbadása az ulnaris alagútra jellemző."],
+["a n. medianus leszorítása a lig. carpi transversum által",1,"A medianus a harántszalag alatt szorul be."],
+["gyakran észlelik rheumatoid arthritisben",1,"A tenosynovitis szűkíti az alagutat (diabetes, hypothyreosis, terhesség is)."],
+["égő fájdalom, paraesthesia az I–III. ujjak területén",1,"A radialis 3,5 ujj (7 ujjfél), főleg éjjel."],
+["a n. radialis leszorítása a supinatorcsatornában",0,"Ez a supinator (n. interosseus posterior) syndroma."]]},
+{s:"B",t:"m",q:"Óriássejtes csonttumor:",o:[
+["tisztán lyticus csontdestructiót okoz",1,"Excentrikus lyticus laesio az epiphysisben."],
+["periostealis reakció nem kíséri",1,"Szklerotikus szegély és periostealis reakció nélkül."],
+["intermedier dignitású daganat",1,"Benignus, de lokálisan agresszív."],
+["kis százalékban malignus vagy malignizálódik",1,"Ritkán tüdőáttétet is adhat."],
+["a típusos szöveti kép ellenére prognózis nem adható",1,"A szövettan nem jelzi előre a viselkedést; curettage után 10–25% kiújul."]]},
+{s:"B",t:"m",q:"Spondylolisthesis tünetei lehetnek:",o:[
+["fokozott ágyéki lordosis",1,"Az előrecsúszás kompenzációja."],
+["terhelésre fokozódó derékfájdalom",1,"Állás, járás után."],
+["lépcsőképződés az érintett gerincszakaszon a processus spinosusok vonalában",1,"Tapintható lépcsőtünet."],
+["esetenként neurológiai gyöki tünetek",1,"Ischias, paraesthesia."],
+["egyes izomcsoportok spasticus bénulásai",0,"A conus alatt csak gyökök vannak: petyhüdt, nem spasztikus bénulás."]]},
+{s:"B",t:"m",q:"Malignitásra utaló röntgenelváltozások csontdaganatoknál:",o:[
+["corticalis destruált",1,"A tumor áttöri a corticalist."],
+["ép–kóros csontszövet határa elmosódott",1,"Permeatív, rossz határú növekedés."],
+["„molyrágásszerű” finomfoltos csontdestrukció",1,"Agresszív, permeatív lysis."],
+["ha a tumor áttöri a corticalist, lágyrészekben is lehetnek meszesedések",1,"Lágyrészbe terjedés tumoros csontképzéssel."],
+["scleroticus-lyticus csontdestrukció spiculumképződéssel",1,"Napsugárszerű spiculák, Codman-háromszög (osteosarcoma)."]]},
+{s:"B",t:"m",q:"Epiphyseolysis capitis femoris lenta jellemző tünetei:",o:[
+["térd-, comb-, csípőfájdalom",1,"Serdülő térdfájdalmánál mindig vizsgáld a csípőt."],
+["alsó végtag kifelé rotált helyzete",1,"A fej hátra-lefelé csúszik, a végtag kirotál."],
+["sántítás",1,"Fokozatosan kialakuló sántítás, fáradékonyság."],
+["korlátozott a csípő berotatiója, abductiója",1,"Drehmann-jel: flexiókor kirotál."],
+["láz, nagyfokú elesettség",0,"Láz fertőzésre (arthritis purulenta, osteomyelitis) utal."]]},
+{s:"B",t:"m",q:"Kemoterápiát alkalmazunk az alábbi tumoroknál:",o:[
+["osteosarcoma",1,"Kemo, műtét, kemo."],
+["chondrosarcoma",0,"Kemorezisztens; kemo csak metastasisnál."],
+["Ewing-sarcoma",1,"Kemo + műtét és/vagy sugárterápia."],
+["malignus fibrosus histiocytoma csontban",1,"Az osteosarcomához hasonlóan kezeljük."],
+["csontok óriássejtes tumora",0,"Curettage, resectio; inoperábilis esetben denosumab, nem kemo."]]},
+{s:"B",t:"m",q:"Strukturális scoliosis klinikai tünetei:",o:[
+["törzs–kar háromszög aszimmetria",1,"A derékháromszögek eltérnek."],
+["scapula előemelkedése a konvex oldalon",1,"A rotáció miatt a lapocka hátra emelkedik."],
+["bordapúp a konvex oldalon hátul",1,"A strukturális scoliosis kulcsjele (Adams-teszt)."],
+["bordapúp a konkáv oldalon elöl",1,"A csigolyatest a konvex oldal felé rotál, a bordák a konvex oldalon hátra, a konkáv oldalon előre tolódnak. Elülső bordapúp tehát a konkáv oldalon van."],
+["beszűkült gerincmozgás a deformitás fő görbületénél",1,"A strukturális görbület merev, rotációval jár."]],n:"Javítva: a rotáció miatti mellkastorzió a konvex oldalon hátul, a konkáv oldalon elöl okoz bordapúpot, így mind az öt állítás igaz."}
+);
+
+Q.push(
+{s:"C",t:"s",q:"Mi az exostosis cartilaginea multiplex veszélye?",o:[
+["a hosszú csöves csontok törése",0,"Nem jellemző szövődmény."],
+["a csigolyák törése",0,"Nem jellemző szövődmény."],
+["malignizálódásra való esély",1,"Másodlagos chondrosarcoma 2–5%-ban; felnőttkorban növekvő exostosis gyanús."],
+["osteomyelitis kialakulása",0,"Nincs összefüggés."]]},
+{s:"C",t:"m",q:"Patella subluxatióhoz vezethet:",o:[
+["valgus térd",1,"A valgus nagy Q-szöget okoz, a quadriceps lateral felé húzza a patellát."],
+["varus térd",0,"A varus a Q-szöget csökkenti."],
+["patella baja",0,"A mélyen álló patella stabilabb; a patella alta hajlamosít ficamra."],
+["patella bipartita",0,"Általában tünetmentes variáció, nem instabilitás oka."],
+["patella hypoplasia",1,"A hypoplasiás (főleg medialis facet) patella nem ül stabilan az árokban."]],n:"A vizsgán egyszeres kérdésként szerepelt; ha egyet kell választani, a valgus térd a biztos válasz."},
+{s:"C",t:"s",q:"Mi a spondylolisthesis?",o:[
+["a csigolyatest előrecsúszása az alatta lévő csigolyatesten (kétoldali spondylolysis esetén)",1,"Meyerding I–IV a csúszás mértéke szerint (25%-os lépésekben)."],
+["a csigolyaív folytonosságának megszakadása",0,"Ez a spondylolysis."],
+["scoliosis esetén a csigolyák rotációja a konvex oldal felé",0,"Ez a strukturális scoliosis rotációja."],
+["Listeria monocytogenes-fertőzés miatti csigolya-osteomyelitis",0,"Szójátékos csalióptió; nincs ilyen kórkép."]]},
+{s:"C",t:"s",q:"A sikeres csípőízületi protézisbeültetéshez legfontosabb:",o:[
+["minimál invazív feltárás",0,"A feltárás módja másodlagos az eredmény szempontjából."],
+["cement nélküli protézis",0,"A rögzítési mód a csontminőségtől függ, nem önmagában a siker kulcsa."],
+["a biomechanikai paraméterek helyreállítása",1,"Forgáspont, offset, végtaghossz, lágyrészfeszesség: ezek adják a stabil, jól működő csípőt."],
+["drain használata",0,"Mellékes technikai részlet."]]},
+{s:"C",t:"s",q:"Exostosis cartilaginea multiplex milyen csontokat érint?",o:[
+["rövid csöves csontok",0,"Ott ritkább; az enchondroma kedveli a kéz rövid csontjait."],
+["hosszú csöves csontok",1,"A hosszú csöves csontok metaphysise, a tengelyre merőleges porcsapkás kinövésekkel."],
+["lapos csontok",0,"Előfordulhat (pl. lapocka), de nem jellemző."],
+["szabálytalan csontok",0,"Nem jellemző hely."]]},
+{s:"C",t:"s",q:"Mi a proximalis femur varizáló (derotatiós) osteotomia lényege?",o:[
+["csökkenti a collodiaphysealis szöget és rövidíti a végtagot",1,"Coxa valga + antetorsio esetén pl. 145°-ról 130°-ra; a végtag rövidül."],
+["csökkenti a collodiaphysealis szöget és hosszabbítja a végtagot",0,"A varizálás rövidít."],
+["növeli a collodiaphysealis szöget és rövidíti a végtagot",0,"A szöget a valgizáló osteotomia növeli."],
+["növeli a collodiaphysealis szöget és hosszabbítja a végtagot",0,"Ez a valgizáló osteotomia (pl. coxa vara)."]]},
+{s:"C",t:"s",q:"Mi jellemző a felnőttkori 1. stádiumú (avascularis) combfejnecrosisra?",o:[
+["MR-felvételen látszik az érintett zóna (oedema), RTG-felvételen még nem",1,"Ficat I.: csak MR mutatja; II. sclerosis, III. beroppanás (félhold-jel), IV. arthrosis."],
+["MR- és RTG-felvételen egyaránt látszik a necrosis",0,"RTG-jel csak a II. stádiumtól van."],
+["UH-vizsgálattal látszik az érintett zóna, MR-felvételen még nem",0,"Az UH a csontot nem mutatja; az MR a legkorábbi vizsgálat."],
+["RTG-felvételen osteophytaképződés látható",0,"Az a IV. stádium (másodlagos arthrosis)."]]},
+{s:"C",t:"s",q:"Mi az akut osteomyelitis leggyakoribb kórokozója?",o:[
+["Streptococcus pyogenes",0,"Előfordul, de jóval ritkább."],
+["Klebsiella",0,"Nem jellemző kórokozó."],
+["Staphylococcus aureus",1,"Kb. 90%; 4 év alatt H. influenzae, ma Kingella kingae; sarlósejtes betegségben Salmonella."],
+["Meningococcus",0,"Nem jellemző kórokozó."]]},
+{s:"C",t:"s",q:"A scoliosis milyen magasságú punctum maximuma esetén javasolt a Milwaukee-fűző használata?",o:[
+["Th7–L5 között",0,"Alacsonyabb csúcsú görbületre a hónalj alatti (Boston-típusú) fűző elég."],
+["L1 alatt",0,"Lumbalis görbületre a Milwaukee nyaki gyűrűje fölösleges."],
+["L2–S1 között",0,"Lumbalis görbületre a Milwaukee nyaki gyűrűje fölösleges."],
+["Th6 felett",1,"Magas háti görbületnél kell a nyaki gyűrűs Milwaukee-fűző (Scheuermann-kórban is ezt használjuk)."]]},
+{s:"C",t:"s",q:"Mi a Bankart-laesio?",o:[
+["a labrum glenoidale és a glenohumeralis szalagok szakadása",1,"Elülső-alsó tok-labrum leszakadás a glenoidról: a recidiváló elülső ficam alapja. Kezelése a Bankart-műtét."],
+["humerusficam esetén elszenvedett impressziós törés",0,"Ez a Hill–Sachs-laesio (a humerusfej hátsó-felső részén)."],
+["általános vállízületi lazaság",0,"Ez multidirectionalis instabilitás."],
+["a m. supraspinatus szakadása",0,"Ez rotatorköpeny-szakadás."]]},
+{s:"C",t:"s",q:"Mi a csípőficam biztos fizikális tünete?",o:[
+["Drehmann-tünet",0,"Csípőflexiókor kirotáció: az epiphyseolysis jele."],
+["Barlow-tünet",0,"A luxálhatóságot (instabil, de helyén lévő fejet) mutatja, nem a fennálló ficamot."],
+["Kopits-tünet",0,"A Kopits-négyszög RTG-jel, nem fizikális tünet."],
+["Ortolani-tünet",1,"Abductióban kattanással repozálódik a ficamodott fej: a ficam biztos jele."]]},
+{s:"C",t:"s",q:"Mi jellemző az achondroplasiára?",o:[
+["a törzshöz viszonyítva rövid végtagok",1,"Rhizomelicus törpenövés: rövid kar és comb, megtartott törzs (FGFR3-mutáció, AD)."],
+["az ízületi hyalinporc hiánya",0,"A növekedési porc zavara, nem az ízületi porc hiánya."],
+["a végtagokhoz viszonyítva rövid törzs",0,"Fordítva: a törzs normális."],
+["hosszú kéz- és lábujjak",0,"Ez Marfan (arachnodactylia); achondroplasiában rövid, széles a kéz."]]},
+{s:"C",t:"s",q:"Jelentős, 4. stádiumú coxarthrosis esetén mi az ajánlott terápia?",o:[
+["combfej felfúrása",0,"Korai combfejnecrosis (Ficat I–II.) kezelése."],
+["csípőprotézis-beültetés",1,"Végstádiumú, fájdalmas arthrosisban a totál endoprotézis a választás."],
+["femur varizáló osteotomia",0,"Enyhe–középsúlyos arthrosisban, 55 év alatt."],
+["combfej-resectio",0,"Girdlestone-plasztika: végső mentőmegoldás fertőzés vagy lazulás esetén."]]},
+{s:"C",t:"s",q:"Mi jellemző a Baker-cystára?",o:[
+["csuklótáji tendinitis miatt kialakult babnyi, feszülő képlet",0,"Ez a ganglion leírására hasonlít."],
+["az olecranon-bursa jelentős duzzanata septicus folyamat miatt",0,"Ez a bursitis olecrani."],
+["a poplitealis árokban elhelyezkedő, térdízületi synoviát tartalmazó képlet",1,"A gastrocnemius medialis feje és a semimembranosus között; a térd alapbetegségét kell kezelni."],
+["a calcaneus juvenilis csontcystája",0,"Nincs köze."]]},
+{s:"C",t:"s",q:"Mi a Risser-jel?",o:[
+["a csípőlapát felső élének csontosodási állapotát jelzi RTG-felvételen",1,"A crista iliaca apophysisének csontosodása (0–5): alacsony stádium = sok hátralévő növekedés, nagyobb progresszió."],
+["a csípő abductor izmainak gyengülése",0,"Ez a Trendelenburg-tünet."],
+["tendinitis esetén az inak ütögetésre való érzékenysége",0,"Nincs ilyen nevű jel."],
+["akut osteomyelitis esetén a fehérvérsejtszám nagymértékű emelkedése",0,"Nincs ilyen nevű jel."]]},
+{s:"C",t:"s",q:"Mi az alsó végtagi látszólagos rövidülés oka?",o:[
+["a femur megrövidülése",0,"Ez valódi (abszolút) rövidülés: SIAS–belboka távolság is eltér."],
+["csípőficam",0,"A fej feljebb áll, ez valódi rövidülésként mérhető."],
+["a csípőízület adductiós contracturája",1,"A medence megbillen: csak a köldök–belboka távolság tér el (relatív rövidülés)."],
+["a térdízület extensiós contracturája",0,"Nem rövidíti a végtagot."]]},
+{s:"C",t:"s",q:"Mi a IV. fokú chondropathia?",o:[
+["a hyalinporc felpuhulása",0,"Ez az I. fok (chondromalacia)."],
+["fekélyszerű, teljes hyalinporc-hiány",1,"A subchondralis csont szabaddá válik."],
+["a rostos porcok jelentős kóros nyújthatósága",0,"Nincs ilyen stádium."],
+["a csigolyák porckorongsérve",0,"Ez a discushernia."]]},
+{s:"C",t:"s",q:"Mi a Drehmann-tünet, és mire utal?",o:[
+["a lumbalis gerinc flexiójának mértékét jelzi, a bőrre tett jelek távolsága nő a flexio során",0,"Ez a Schober-jel."],
+["a csípőabductorok gyengeségét jelzi, felemelt alsó végtag esetén a medence lebillen",0,"Ez a Trendelenburg-tünet (a 2020–21-es lista tévesen ezt adta)."],
+["a combfej-epiphysis elbillenését jelzi, a csípő flexiója során kirotál",1,"Epiphyseolysis capitis femorisban flexiókor a csípő kényszerkirotációba és abductióba tér ki."],
+["az ízületek lazaságát jelzi, a pollex passzív extensiója során az ujj az alkart érinti",0,"Ez a hypermobilitás (Beighton-pont) leírása."]],n:"A 2020–21-es hallgatói lista itt a Trendelenburg-leírást adta meg; a turbó kulcs és a tankönyv szerint a C a helyes."},
+{s:"C",t:"s",q:"A nosocomialis infekciókra jellemző:",o:[
+["a látogatók körében is előfordulhat",1,"Kórházban szerzett fertőzés, amely a személyzetet és a látogatókat is érintheti."],
+["többnyire fiatalokat érint",0,"Inkább időseket, immunszupprimáltakat."],
+["a beteg felvételekor már jelen vannak",0,"Definíció szerint a felvétel után (48 órán túl) alakul ki."],
+["főként akut ellátás során jelentkeznek",0,"A kockázat a hosszabb kórházi tartózkodással és invazív eszközökkel nő, nem az akut ellátás jellemzője."]]},
+{s:"C",t:"s",q:"A Thomas-teszt lényege:",o:[
+["végtaghossz-különbséget mér",0,"Ezt SIAS–belboka (abszolút) és köldök–belboka (relatív) méréssel vizsgáljuk."],
+["izomerő-különbséget mér",0,"Nem erőmérés."],
+["csípőízületi flexiós contracturát vizsgál",1,"Az ellenoldali csípő teljes flexiója kiegyenlíti a lordosist; ha a vizsgált comb felemelkedik, flexiós contractura van."],
+["a meniscustesztek egyik fajtája",0,"Meniscustesztek: Steinmann, Böhler, McMurray."]]},
+{s:"C",t:"s",q:"Mi a dystrophia musculorum progressiva (Duchenne) legfontosabb laboratóriumi tünete?",o:[
+["a májenzimek (GOT, GPT) emelkedése",0,"Izomeredetű GOT is emelkedhet, de nem ez a kulcslelet."],
+["a szérum kreatin-foszfokináz (CPK) emelkedése",1,"Igen magas CK már a tünetek előtt; genetikai vizsgálat, biopszia erősít meg."],
+["a fehérvérsejtszám emelkedése",0,"Nem gyulladásos kórkép."],
+["a thrombocytaszám csökkenése",0,"Nincs összefüggés."]]},
+{s:"C",t:"s",q:"Carpal tunnel syndroma esetén mely képlet nyomása okozza a fő panaszt?",o:[
+["a. radialis",0,"Nem fut az alagútban."],
+["a. ulnaris",0,"A Guyon-csatornában fut."],
+["n. ulnaris",0,"A Guyon-csatornában szorul (IV–V. ujj)."],
+["n. medianus",1,"A lig. carpi transversum alatt: I–III. ujj zsibbadása, Phalen-, Tinel-, Durkan-teszt."],
+["a + c + d együttesen",0,"Csak a medianus fut a carpalis alagútban."]]},
+{s:"C",t:"m",q:"Metatarsus I. varus esetén milyen kezelés jön szóba?",o:[
+["emelt sarkú cipő viselése",0,"Rontja az előláb terhelését és a deformitást."],
+["I. metatarsus osteotomia",1,"A metatarsus I. varus (hallux valgus) korrekciója; minél nagyobb az IM-szög, annál proximálisabb."],
+["gipszrögzítés",0,"Felnőttkori csontos deformitást nem korrigál."],
+["m. tibialis anterior ín-transpositio",1,"Lágyrész-egyensúlyozó műtét (a hallgatói lista szerint a jó válaszok egyike)."]],n:"A hallgatói jegyzet két jó választ említ (osteotomia, tibialis anterior-áthelyezés), a 2020–21-es lista csak az osteotomiát."},
+{s:"C",t:"s",q:"Mi a köszvényes roham terápiája?",o:[
+["colchicin adása",1,"Klasszikus szer; ma gyakran NSAID (indomethacin) vagy steroid (prednisolon) a GI mellékhatások miatt."],
+["lábujj amputációja",0,"Nincs ilyen indikáció."],
+["terápiás sugárkezelés",0,"Nincs szerepe."],
+["a köszvényes csomók műtéti eltávolítása",0,"A tophusok eltávolítása nem a roham kezelése."]]},
+{s:"C",t:"s",q:"Mi a medence-osteotomiák fő célja?",o:[
+["a symphysis aszimmetriájának korrekciója",0,"Nem ez a cél."],
+["a combfej fedettségének javítása",1,"Salter, Pemberton, Dega, Chiari, Ganz: dysplasiás csípőben a vápa fedi a fejet."],
+["a sacrum vérellátásának javítása",0,"Nincs ilyen cél."],
+["a csípőprotézis vápakomponensének stabilizálása",0,"Protézisnél csontgraftot, augmentet használunk, nem osteotomiát."]]},
+{s:"C",t:"s",q:"Osteochondrosis dissecans korai diagnózisára melyik képalkotó eljárás alkalmas?",o:[
+["RTG",0,"Korán negatív lehet; később látszik a fragmentum."],
+["UH",0,"A subchondralis csontot nem mutatja."],
+["izotóp",0,"Érzékeny, de nem specifikus és nem mutatja a porc állapotát."],
+["MR",1,"Korán mutatja a csontvelő-oedemát és a porc/fragmentum stabilitását."]]},
+{s:"C",t:"s",q:"Másodlagos térdízületi porckopást okozhat, kivéve:",o:[
+["jelentős tengelyeltérés",0,"A leggyakoribb ok (varus → medialis arthrosis)."],
+["Ahlbäck-betegség",0,"A medialis condylus necrosisa (SONK) medialis arthrosishoz vezet, tehát okoz."],
+["lateralis tibiaplateau-törés",0,"Intraarticularis törés okoz arthrosist."],
+["lateralis oldalszalag-sérülés",1,"A kézírásos javítás szerint ez a kivétel; az izolált oldalszalag-sérülés jellemzően nem vezet arthrosishoz."]],n:"A 2020–21-es lista az Ahlbäck-betegséget adta meg; a turbó PDF kézírásos javítása a D-t. Az Ahlbäck-betegség (SONK) a tételvázlatok szerint szekunder gonarthrosis oka."},
+{s:"C",t:"s",q:"Mikor alkalmazható cement nélküli csípőprotézis?",o:[
+["erős, jó csontállomány esetén",1,"A protézis a csontba benőve rögzül (press-fit); jellemzően fiatalabbaknál."],
+["gyenge csontállomány esetén",0,"Osteoporoticus csontban a cementes rögzítés biztosabb."],
+["csak csontcement-allergia esetén",0,"Nem ez az indikáció."]]},
+{s:"C",t:"s",q:"Mi az álízület?",o:[
+["8 hónapon túl elhúzódó csonttörés-gyógyulás",1,"Pseudarthrosis: a törés hónapok után sem gyógyul csontosan."],
+["8 héten túl elhúzódó csonttörés-gyógyulás",0,"8 hét után még csak késlelt gyógyulásról beszélünk."],
+["ízületi hyalinporc-felszín megjelenése atípusos lokalizációban",0,"Nem ez a definíció."],
+["az ízület passzív mozgásterjedelmének beszűkülése",0,"Ez contractura."]]},
+{s:"C",t:"s",q:"Mi a transitoricus coxitis legfontosabb klinikai tünete?",o:[
+["a csípő berotatiója beszűkül, fájdalmassá válik",1,"A synovitis miatt a berotáció fájdalmas és beszűkült; a csípő flexiós-abductiós-kirotációs tartásba kerül."],
+["magas láz és hidegrázás",0,"Ez szeptikus arthritisre utal (Kocher-kritériumok)."],
+["RTG-n a femurfej fragmentációja",0,"Ez a Perthes-kór jele; coxitisben az RTG ép."],
+["a csípő szabadon mozgatható, csak hosszú járás után fáj",0,"Akut, mozgásra fájó csípő jellemzi."]],n:"Ehhez a 2020–21-es kérdéshez csak a helyes válasz maradt fenn; a többi opció rekonstruált."},
+{s:"C",t:"s",q:"A medialis meniscus eltávolítása után milyen térdarthrosis alakul ki?",o:[
+["medialis típusú arthrosis",1,"A meniscus nélkül a medialis compartment terhelése nő, ott alakul ki arthrosis."],
+["lateralis típusú arthrosis",0,"A 2020–21-es hallgatói lista ezt adta meg, de biomechanikailag a medialis compartment károsodik."],
+["patellofemoralis arthrosis",0,"Nem a meniscectomia jellemző következménye."],
+["nem alakul ki arthrosis",0,"A meniscectomia ismert prearthrotikus tényező."]],n:"A hallgatói kulcs „lateralist” ír (a turbóban is kérdőjellel); a biomechanika és a tankönyv szerint medialis."},
+{s:"C",t:"m",q:"L5 gyöki tünetek:",o:[
+["m. tibialis posterior-reflex gyengül",1,"Az egyetlen L5-höz köthető reflex."],
+["m. extensor hallucis longus gyenge",1,"Az L5 kulcsizma; sarkon állás nehezített."],
+["lábhát és nagylábujj érzéskiesése",1,"Az L5 dermatoma: lábszár külső oldala, lábhát, nagyujj."],
+["Achilles-reflex kiesése",0,"Ez S1 (az L5–S1 discus nyomja)."]]}
+);
+
+Q.push(
+{s:"D",t:"s",q:"Az L5 szegmentum gyöki kompressziója hol okoz érzéskiesést?",o:[
+["a lábháton és a nagylábujjon",1,"Az L5 dermatoma: lábszár anterolateralis oldala, lábhát, nagyujj."],
+["a talpon és a kisujjon",0,"Ez az S1 dermatoma."],
+["a lábszár medialis oldalán és a belbokán",0,"Ez az L4 dermatoma."],
+["a comb elülső felszínén",0,"Ez L2–L3."]]},
+{s:"D",t:"s",q:"Trendelenburg-tünetben egy lábra álláskor:",o:[
+["az ellenoldali medencefél lesüllyed",1,"A támaszkodó oldali gluteus medius/minimus nem tartja vízszintesen a medencét; leggyakoribb oka a csípőficam."],
+["a támaszkodó oldali medencefél lesüllyed",0,"A lengő (ellen)oldal süllyed le."],
+["a beteg térde hyperextensióba kerül",0,"Ez quadriceps-gyengeségre utal (pl. polio)."],
+["a törzs előrebillen",0,"Gluteus maximus gyengeségre utal."]]},
+{s:"D",t:"s",q:"A Maissiat-féle szalag (tractus iliotibialis) elváltozása okozza:",o:[
+["coxa saltans (pattanó csípő)",1,"A tractus a trochanter major felett pattanva csúszik át."],
+["coxa vara",0,"Csontos deformitás, nem szalagelváltozás."],
+["Trendelenburg-tünetet",0,"Az abductor-elégtelenség következménye."],
+["meralgia parestheticát",0,"A n. cutaneus femoris lateralis compressiója."]]},
+{s:"D",t:"s",q:"A Schober-jel normális értéke (10 cm-es jelölés az ágyéki szakaszon), maximális előrehajláskor:",o:[
+["legalább 15 cm",1,"Normálisan legalább 5 cm-t nő a távolság; kisebb érték beszűkült ágyéki mozgást (pl. Bechterew) jelez."],
+["legalább 12 cm",0,"Kórosan beszűkült mozgás."],
+["11 cm",0,"Kórosan beszűkült mozgás."],
+["változatlan, 10 cm",0,"Teljesen merev ágyéki gerinc."]]},
+{s:"D",t:"s",q:"A sacroiliacalis Mennel-próba:",o:[
+["fekvő betegnél a csípő 10–20°-os hyperextensiója a SI ízületben fájdalmat vált ki",1,"Pozitív: sacroiliacalis ízület irritációja."],
+["a nyújtott láb emelésekor a térd alá sugárzó fájdalom jelentkezik",0,"Ez a Lasègue-jel (gyökizgalom)."],
+["a csípő hajlításakor a végtag kirotál",0,"Ez a Drehmann-tünet."],
+["a patella femurra nyomása fájdalmas",0,"Ez a Zohlen-jel."]]},
+{s:"D",t:"s",q:"A Latarjet-műtét lényege:",o:[
+["a processus coracoideus áthelyezése a glenoid elülső-alsó peremére",1,"Csontos ütköző; akkor alkalmazzuk, ha a labrum nem rögzíthető vissza, vagy a glenoid ~20%-a letört."],
+["a leszakadt labrum visszarögzítése horgonyokkal",0,"Ez a Bankart-műtét."],
+["a subscapularis ín rövidítése az elülső tok szűkítésére",0,"Ez a (már történeti) Putti–Platt-műtét."],
+["az acromion alsó felszínének levésése",0,"Ez a subacromialis dekompresszió (impingement)."]]},
+{s:"D",t:"s",q:"A hallux valgus oka:",o:[
+["a harántboltozat süllyedése",1,"Az I. metatarsus varusba tér, a nagyujj valgusba; a sesamoideumokról lecsúszik a fej."],
+["az I. MTP ízület primer arthrosisa",0,"Ez a hallux rigidus."],
+["köszvényes roham",0,"Az I. MTP gyulladását okozza (podagra), nem valgus-deformitást."],
+["az Achilles-ín rövidülése",0,"Equinust okoz."]]},
+{s:"D",t:"m",q:"Szekunder coxarthrosist okozhat:",o:[
+["veleszületett csípőficam, dysplasia",1,"A leggyakoribb ok; már az enyhe dysplasia is prearthrotikus."],
+["Perthes-kór",1,"A deformált fej inkongruens ízületet ad."],
+["epiphyseolysis capitis femoris",1,"Az elcsúszott fej mechanikus impingementet és arthrosist okoz."],
+["avascularis combfejnecrosis",1,"A beroppant fej végül arthrosishoz vezet (Ficat IV)."],
+["Schlatter–Osgood-betegség",0,"A tuberositas tibiae betegsége, a csípőt nem érinti."]]},
+{s:"D",t:"m",q:"A coxarthrosis RTG-jelei:",o:[
+["beszűkült ízületi rés",1,"A porc elvékonyodik."],
+["subchondralis sclerosis",1,"A terhelt csont reaktív tömörödése."],
+["degeneratív cysták",1,"Subchondralis geodák."],
+["osteophyták",1,"Széli csontkinövések."],
+["hagymahéjszerű periostealis reakció",0,"Ez az Ewing-sarcoma (vagy osteomyelitis) jele."]]},
+{s:"D",t:"m",q:"Mi okozza a sántítást coxarthrosis esetén?",o:[
+["fájdalom",1,"Fájdalomcsillapító (antalgiás) járás."],
+["mozgáskorlátozottság",1,"A beszűkült csípőmozgás megváltoztatja a lépést."],
+["látszólagos végtagrövidülés",1,"Az adductiós-flexiós contractura relatív rövidülést okoz."],
+["a gluteus maximus bénulása",0,"Arthrosisban nincs bénulás."]]},
+{s:"D",t:"s",q:"A juvenilis osteochondrosisok stádiumainak helyes sorrendje:",o:[
+["szklerotizáció → fragmentáció → remodelláció → maradványtünetek",1,"Minden juvenilis osteochondrosis (Perthes, Scheuermann, Köhler) ezen megy át."],
+["fragmentáció → szklerotizáció → remodelláció → maradványtünetek",0,"A sclerosis az első szak."],
+["remodelláció → fragmentáció → szklerotizáció → maradványtünetek",0,"Fordított sorrend."],
+["szklerotizáció → remodelláció → fragmentáció → maradványtünetek",0,"A fragmentáció a remodelláció előtt jön."]]},
+{s:"D",t:"s",q:"Perthes-kór Catterall III. stádiuma:",o:[
+["a combfej csaknem egésze érintett, a metaphysisben is lehetnek gócok",1,"Catterall: I. elülső negyed, II. fele, III. csaknem egész, IV. egész fej + metaphysis."],
+["a combfej elülső negyede érintett",0,"Ez az I. stádium."],
+["a combfej kb. fele érintett",0,"Ez a II. stádium."],
+["a combfej egésze érintett, a metaphysisben necroticus gócok",0,"Ez a IV. stádium."]]},
+{s:"D",t:"m",q:"Unicondylaris (szánkó-) térdprotézis ellenjavallatai:",o:[
+["15°-nál nagyobb varus vagy valgus állás",1,"Nagy tengelyeltérést a félprotézis nem korrigál."],
+["elülső keresztszalag-szakadás",1,"Az instabil térd a félprotézist gyorsan lazítja."],
+["mindhárom compartment arthrosisa",1,"Ilyenkor totál térdprotézis kell."],
+["izoláltan a medialis compartmentet érintő arthrosis",0,"Ez éppen az indikációja."]]},
+{s:"D",t:"m",q:"Transitoricus coxitis kezelése:",o:[
+["ágynyugalom",1,"A csípő kímélése a synovitis lezajlásáig."],
+["NSAID",1,"Gyulladás- és fájdalomcsillapítás."],
+["2–3 hónap múlva kontroll RTG",1,"A Perthes-kór kizárására."],
+["azonnali sebészi drainage",0,"Aszeptikus synovitis; a drainage a szeptikus arthritis kezelése."],
+["hetekig tartó iv. antibiotikum",0,"Nem bakteriális gyulladás; antibiotikum csak szeptikus arthritisben (a hallgatói jegyzet itt pontatlan)."]]},
+{s:"D",t:"m",q:"Csípődysplasia, csípőficam kezelési lehetőségei:",o:[
+["Pavlik-kengyel",1,"Graf II/b vagy rosszabb csípőnél, csecsemőkorban."],
+["medence-osteotomia",1,"Salter, Pemberton, Dega, Chiari, Ganz: a fedettség javítására."],
+["varizáló-derotáló femur-osteotomia",1,"A valgus-antetorsiós nyak korrekciója, gyakran a nyílt repozícióval egy ülésben."],
+["femur-epiphyseodesis",0,"Végtaghossz-kiegyenlítésre szolgál, nem a dysplasia kezelésére."]]},
+{s:"D",t:"m",q:"Marfan-szindrómára jellemző:",o:[
+["hosszú végtagok, hosszú vékony ujjak (arachnodactylia)",1,"Jellegzetes testalkat."],
+["ízületi lazaság",1,"A fibrillin-1 zavara miatt."],
+["széles medence, protrusio acetabuli",1,"Ortopédiai jellemző."],
+["scoliosis, mellkasdeformitás",1,"Pectus excavatum vagy carinatum, scoliosis."],
+["kék sclerák, gyakori csonttörések",0,"Ez az osteogenesis imperfecta; Marfanban a szemlencse luxálódik."],
+["rövid végtagok, normál törzs",0,"Ez az achondroplasia."]]},
+{s:"D",t:"s",q:"Arachnodactylia melyik kórképben fordul elő?",o:[
+["Marfan-szindróma",1,"Pókujjúság; emellett lencseluxatio, aortaaneurysma, billentyűelégtelenség."],
+["achondroplasia",0,"Rövid, széles kéz jellemző."],
+["osteogenesis imperfecta",0,"Kék sclera, törékeny csontok."],
+["Klippel–Feil-szindróma",0,"Nyakcsigolya-fúzió."]]},
+{s:"D",t:"m",q:"Achondroplasia jellemzői:",o:[
+["dysproportionalis törpenövés",1,"Rövid végtagok, megtartott törzsmagasság."],
+["széles koponyatető, előugró homlok, mély orrgyök",1,"Jellegzetes arckoponya."],
+["fokozott lumbalis lordosis, crus varum",1,"Felnőttkorban gerinccsatorna-szűkület is."],
+["értelmi fogyatékosság",0,"A mentális és szexuális funkció normális."],
+["autoszomális recesszív öröklődés",0,"AD (FGFR3), az esetek 80%-a új mutáció."]]},
+{s:"D",t:"m",q:"Akut osteomyelitis jelei:",o:[
+["láz, rosszullét, toxaemia",1,"Gyorsan kialakuló szisztémás tünetek."],
+["a beteg nem szívesen mozgatja a végtagot",1,"Erős nyugalmi fájdalom; csecsemőben pseudoparalysis."],
+["CRP, We, fehérvérsejtszám emelkedése",1,"CRP igen magas, We akár 100 mm/h felett."],
+["RTG-n már az első napokban periostealis reakció",0,"RTG-jel csak 8–10 nap után; korán az MR érzékeny."],
+["sequester az RTG-n",0,"A sequester a krónikus osteomyelitis jele."]]},
+{s:"D",t:"s",q:"A subakut osteomyelitis jellegzetes formája:",o:[
+["Brodie-tályog",1,"Kis virulenciájú góc a metaphysisben: szklerotikus szélű lyticus üreg."],
+["Garré-osteomyelitis",0,"Sclerotizáló forma a diaphysisben, tályog nélkül."],
+["Pott-kór",0,"A gerinc tuberculosisa."],
+["Marjolin-fekély",0,"Régi sipolyból kialakuló laphámrák."]]},
+{s:"D",t:"s",q:"Az exostosis cartilaginea multiplex malignizációjának kockázata kb.:",o:[
+["2–5%",1,"A tételvázlat 2–3%-ot, a régi előadás kb. 5%-ot mond."],
+["25%",0,"Ez az Ollier-betegség (multiplex enchondromatosis) kockázata."],
+["50%",0,"Túlzó érték."],
+["nem malignizálódik",0,"Másodlagos chondrosarcoma kialakulhat."]]},
+{s:"D",t:"s",q:"Melyik kórképben szűkülnek be a vertebralis foramenek és a gerinccsatorna a nyakcsigolyák fúziója miatt?",o:[
+["Klippel–Feil-szindróma",1,"Blokkcsigolyák; a szomszédos szegmentek idővel degenerálódnak."],
+["Sprengel-deformitás",0,"A lapocka magas állása."],
+["torticollis muscularis",0,"Az SCM betegsége, a csigolyák épek."],
+["Scheuermann-kór",0,"Háti ékcsigolyák, nem nyaki fúzió."]]},
+{s:"D",t:"s",q:"Mi a corporodesis (corpodesis)?",o:[
+["a spondylolysis és a spondylolisthesis egyik sebészi megoldása (csigolyatestek fúziója)",1,"Elülső vagy hátsó fúzió, rögzítés."],
+["a csípőízület műtéti elmerevítése",0,"Az a csípő-arthrodesis."],
+["a csigolyaív eltávolítása",0,"Az a laminectomia."],
+["a discus enzimes oldása",0,"Az a chemonucleolysis."]]},
+{s:"D",t:"s",q:"Reaktív arthritis (Reiter-szindróma) klasszikus triásza:",o:[
+["arthritis, urethritis, conjunctivitis",1,"Urogenitális vagy bélfertőzés után."],
+["arthritis, psoriasis, uveitis",0,"Psoriasisos arthritisre utaló elemek."],
+["láz, kiütés, polyarthritis",0,"Pl. Still-betegség."],
+["rövid nyak, alacsony hajhatár, kötött nyak",0,"A Klippel–Feil triásza."]]},
+{s:"D",t:"m",q:"Madelung-deformitás:",o:[
+["a distalis radius fuga növekedési zavara",1,"A radius ulnaris-volaris része nem nő."],
+["nőknél gyakoribb",1,"Kb. 4×; öröklött (SHOX-gén)."],
+["az ulna distalis vége dorsal felé előemelkedik",1,"A kéz volar felé süllyed, az ulna kiugrik."],
+["az ulna fugájának zavara",0,"Az ulna zavartalanul nő."],
+["serdülőkor után spontán javul",0,"A növekedéssel romlik, serdülőkorban rosszabbodik."]]},
+{s:"D",t:"s",q:"Hogyan mérjük az abszolút (valódi) végtagrövidülést?",o:[
+["SIAS–belboka távolsággal",1,"Tényleges csontos különbség; RTG igazolja."],
+["köldök–belboka távolsággal",0,"Ez a relatív (látszólagos) rövidülés mérése."],
+["terhelt helyzetben falapokkal",0,"Ez a funkcionális rövidülés mérése."],
+["a térdmagasságok összehasonlításával hanyatt fekve",0,"Ez a Galeazzi-jel (csecsemőknél)."]]},
+{s:"D",t:"s",q:"Az akut köszvényes roham leggyakoribb helye:",o:[
+["az I. MTP ízület (podagra)",1,"A hűvösebb, distalis ízületekben könnyebben kristályosodik a húgysav."],
+["a csípőízület",0,"Nagy, meleg ízületben ritka."],
+["a vállízület",0,"Ritka."],
+["a gerinc",0,"Ritka."]]},
+{s:"D",t:"s",q:"Mi az arthrodesis?",o:[
+["ízület műtéti elmerevítése",1,"Fájdalmatlan, terhelhető, de mozdulatlan ízület."],
+["ízület tükrözéses vizsgálata",0,"Ez az arthroscopia."],
+["ízület pótlása protézissel",0,"Ez az arthroplastica."],
+["ízület megnyitása",0,"Ez az arthrotomia."]]},
+{s:"D",t:"s",q:"Térdízületi arthrosisban melyik izom gyengül meg leginkább?",o:[
+["m. vastus medialis",1,"Gyorsan sorvad; a quadriceps-, főleg a vastus medialis-erősítés a kezelés alapja."],
+["m. biceps femoris",0,"Nem ez a jellemző."],
+["m. gastrocnemius",0,"Nem ez a jellemző."],
+["m. tensor fasciae latae",0,"Nem ez a jellemző."]]},
+{s:"D",t:"s",q:"Az alsó végtag mechanikai tengelye:",o:[
+["a femurfej középpontját a bokaízület középpontjával összekötő vonal (normálisan a térd közepén halad át)",1,"Varusban medialisan, valgusban lateralisan halad a térd közepéhez képest."],
+["a SIAS-t a belbokával összekötő vonal",0,"Ez végtaghossz-mérés, nem tengely."],
+["a femur anatómiai tengelye",0,"Az anatómiai és a mechanikai tengely kb. 6°-ot zár be."],
+["a trochanter majort a külbokával összekötő vonal",0,"Nem ez a definíció."]]},
+{s:"D",t:"s",q:"Melyik NEM tartozik a juvenilis osteochondrosisok közé?",o:[
+["Bechterew-kór",1,"Spondylitis ankylopoetica: felnőttkori gyulladásos gerincbetegség."],
+["Perthes-kór",0,"A csípő juvenilis osteochondrosisa."],
+["Scheuermann-kór",0,"A csigolyák juvenilis osteochondrosisa."],
+["Köhler I. betegség",0,"Az os naviculare juvenilis osteochondrosisa."]]},
+{s:"D",t:"s",q:"Melyik párosítás helyes?",o:[
+["Köhler I. – os naviculare",1,"4–7 évesek középláb-fájdalma."],
+["Sever-betegség – II. metatarsusfej",0,"A Sever a calcaneus apophysise; a II. metatarsusfej a Köhler II. (Freiberg)."],
+["Panner-betegség – tuberositas tibiae",0,"A Panner a capitulum humeri; a tuberositas tibiae a Schlatter–Osgood."],
+["Sinding-Larsen–Johansson – calcaneus",0,"A patella alsó pólusa."]]},
+{s:"D",t:"s",q:"Acromioclavicularis ízületi arthrosis definitív kezelése:",o:[
+["a clavicula lateralis végének resectiója",1,"Megszünteti a fájdalmas ízületi érintkezést."],
+["steroid injekció",0,"Csak tüneti, átmeneti."],
+["Bankart-műtét",0,"Elülső instabilitás műtétje."],
+["Latarjet-műtét",0,"Elülső instabilitás műtétje csonthiánnyal."]]},
+{s:"D",t:"m",q:"Akut epiphyseolysis capitis femoris kezelése:",o:[
+["azonnali tehermentesítés",1,"A további csúszás és a necrosis megelőzésére."],
+["a femurfej rögzítése (in situ csavar)",1,"Minden csúszás műtétet igényel; 30° alatt in situ rögzítés."],
+["gipszrögzítés, konzervatív kezelés",0,"Az epiphyseolysis mindig műtéti."],
+["várakozás a spontán gyógyulásra",0,"Progrediál, necrosis veszélye."]]},
+{s:"D",t:"m",q:"Alsó végtag megrövidülését okozhatja:",o:[
+["Perthes-kór",1,"A lelapult fej rövidít."],
+["gyermekkori osteomyelitis",1,"A fuga károsodása növekedési zavart okoz."],
+["epiphyseolysis capitis femoris juvenilis",1,"A csúszás és a varus rövidít."],
+["Schlatter–Osgood-betegség",0,"Apophysitis, a hossznövekedést nem befolyásolja."],
+["De Quervain-betegség",0,"A csukló betegsége."]]},
+{s:"D",t:"m",q:"Osteoporosisra igaz:",o:[
+["T-érték −2,5 vagy kisebb",1,"−1 és −2,5 között osteopenia."],
+["a csigolyák kompressziós törése",1,"Jellegzetes fragilitási törés a csípő és a distalis radius mellett."],
+["csökkent csonttömeg, normális mineralizáció",1,"Ez különbözteti meg az osteomalaciától."],
+["alacsony kalcium és magas ALP",0,"Osteoporosisban a labor normális; ez rachitis vagy osteomalacia."]]},
+{s:"D",t:"m",q:"Csípőprotézis-műtét ellenjavallatai:",o:[
+["aktív fertőzés",1,"Abszolút ellenjavallat."],
+["súlyos osteoporosis",1,"Az angol nyelvű tesztsor szerint ellenjavallat (a rögzítés bizonytalan)."],
+["70 év feletti életkor",0,"Az életkor önmagában nem ellenjavallat."],
+["kétoldali coxarthrosis",0,"Mindkét oldal operálható."]]},
+{s:"D",t:"m",q:"Luxatio habitualis patellae műtéti kezelési lehetőségei:",o:[
+["MPFL-rekonstrukció, medialis feszesítés",1,"A medialis stabilizátor pótlása."],
+["lateralis retinaculum-release",1,"A lateral felé húzó feszesség oldása."],
+["tuberositas tibiae medializálása (pl. Fulkerson)",1,"A Q-szög csökkentése."],
+["medialis retinaculum-release",0,"Még tovább rontaná az instabilitást."],
+["totál térdprotézis",0,"Nem fiatalkori instabilitás kezelése."]]},
+{s:"D",t:"s",q:"Melyik benignus elváltozás nem mutat fokozott dúsulást csontszcintigráfián?",o:[
+["egyszerű (juvenilis) csontcysta",1,"Folyadékkal telt üreg, csekély osteoblast-aktivitással (törés nélkül)."],
+["osteoid osteoma",0,"Intenzív dúsulás („double density”)."],
+["osteoblastoma",0,"Fokozott dúsulás."],
+["fibrosus dysplasia",0,"Fokozott dúsulás."]]},
+{s:"D",t:"s",q:"Os scaphoideum-törés gyanújánál a legprecízebb képalkotó:",o:[
+["MR",1,"Korán kimutatja a negatív RTG mellett is a törést és a vérellátást."],
+["RTG",0,"Az első napokban gyakran negatív."],
+["UH",0,"Nem megbízható."],
+["csontszcintigráfia",0,"Érzékeny, de nem specifikus, és csak napok múlva pozitív."]]},
+{s:"D",t:"m",q:"Felnőttkori idiopathiás combfejnecrosis jellemzői:",o:[
+["férfiakban gyakoribb",1,"Az angol nyelvű előadás szerint."],
+["20–50 év között jelentkezik",1,"Fiatal és középkorú felnőttek."],
+["gyakran kétoldali",1,"Mindig vizsgáld az ellenoldalt is (MR)."],
+["gyermekkorban kezdődik",0,"A gyermekkori forma a Perthes-kór."],
+["korai stádiumban RTG-n beroppanás látszik",0,"Korán csak MR-en látszik (Ficat I.); a beroppanás a III. stádium."]]}
+);
+
+{
+const SEC={A:"Régi egyszeres",B:"Régi többszörös",C:"2020–21 új kérdések",D:"Kiegészítő"};
+const cnt={};Q.forEach(q=>{cnt[q.s]=(cnt[q.s]||0)+1;q.id=q.s+cnt[q.s]});
+const KEY="orto-quiz-v1";
+let st={};try{st=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){st={}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+let sec="all",onlyWrong=false,onlyOpen=false,shuf=true,order=Q.map((_,i)=>i);
+const perm={};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const P=q=>{if(!shuf)return q.o.map((_,i)=>i);if(!perm[q.id])perm[q.id]=mix(q.o.map((_,i)=>i));return perm[q.id]};
+const L="abcdefg";
+const grade=(q,pick)=>{const c=q.o.map(o=>o[1]);const ok=c.every((v,i)=>!!v===pick.includes(i));if(ok)return"ok";const hit=pick.filter(i=>c[i]).length;return hit>0?"part":"no"};
+for(const q of Q){const s=st[q.id];if(s&&Array.isArray(s.p))s.g=grade(q,s.p)}
+const sel={};
+function card(q){
+ const s=st[q.id],done=!!s,p=P(q),m=q.t=="m";
+ const pick=done?s.p:(sel[q.id]||[]);
+ const opts=p.map((oi,k)=>{
+  const o=q.o[oi];let cls="opt"+(m?" m":"");
+  if(done){if(o[1]&&pick.includes(oi))cls+=" ok";else if(!o[1]&&pick.includes(oi))cls+=" no";else if(o[1])cls+=(m?" miss":" ok")}
+  else if(pick.includes(oi))cls+=" picked";
+  return `<button class="${cls}" data-q="${q.id}" data-o="${oi}" ${done?"disabled":""} aria-pressed="${pick.includes(oi)}"><span class="l">${L[k]}</span><span>${esc(o[0])}</span></button>`}).join("");
+ let act="",ex="";
+ if(done){
+  const g=s.g,txt={ok:"Hibátlan!",part:"Részben jó",no:"Nem talált"}[g];
+  act=`<div class="act"><span class="verdict ${g}">${txt}</span><span class="sp"></span><button class="btn gh" data-again="${q.id}">Újra</button></div>`;
+  ex=`<div class="ex"><ol>${p.map((oi,k)=>{const o=q.o[oi];const you=pick.includes(oi)?'<span class="you">· ezt jelölted</span>':'';return `<li><span class="ic ${o[1]?"y":"n"}" aria-label="${o[1]?"helyes":"helytelen"}">${o[1]?"✓":"✗"}</span><div><div class="t">${L[k]}) ${esc(o[0])}${you}</div><div class="w">${esc(o[2])}</div></div></li>`}).join("")}</ol>${q.n?`<div class="note">${esc(q.n)}</div>`:""}</div>`;
+ }else if(m){act=`<div class="act"><button class="btn" data-chk="${q.id}" ${pick.length?"":"disabled"}>Ellenőrzés</button></div>`}
+ return `<article class="q" id="q-${q.id}"><div class="meta"><span class="tg">${q.id}</span><span>${SEC[q.s]}</span><span>${m?"Többszörös választás":"Egyszeres választás"}</span></div><h2>${esc(q.q)}</h2><div class="opts">${opts}</div>${act}${ex}</article>`;
+}
+const vis=()=>order.map(i=>Q[i]).filter(q=>(sec=="all"||q.s==sec)&&(!onlyWrong||(st[q.id]&&st[q.id].g!="ok"))&&(!onlyOpen||!st[q.id]));
+const list=document.getElementById("list");
+function render(){const v=vis();list.innerHTML=v.length?v.map(card).join(""):'<p class="empty">Nincs ilyen kérdés ebben a szűrésben.</p>';stats()}
+function redraw(id){const q=Q.find(x=>x.id==id);const el=document.getElementById("q-"+id);if(el)el.outerHTML=card(q);stats()}
+function stats(){const pool=Q.filter(q=>sec=="all"||q.s==sec);const d=pool.filter(q=>st[q.id]);const ok=d.filter(q=>st[q.id].g=="ok").length;
+ document.getElementById("sDone").textContent=d.length+" / "+pool.length;document.getElementById("sOk").textContent=ok;document.getElementById("sBad").textContent=d.length-ok;
+ document.getElementById("sPct").textContent=d.length?Math.round(ok/d.length*100)+"%":"–";
+ document.getElementById("bG").style.width=(ok/pool.length*100)+"%";document.getElementById("bR").style.width=((d.length-ok)/pool.length*100)+"%"}
+function finish(q,pick){st[q.id]={p:pick,g:grade(q,pick)};save();delete sel[q.id];redraw(q.id)}
+list.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.again){delete st[b.dataset.again];delete perm[b.dataset.again];save();redraw(b.dataset.again);return}
+ if(b.dataset.chk){const q=Q.find(x=>x.id==b.dataset.chk);finish(q,(sel[q.id]||[]).slice().sort());return}
+ if(b.dataset.o!==undefined){const q=Q.find(x=>x.id==b.dataset.q);if(st[q.id])return;const oi=+b.dataset.o;
+  if(q.t=="s"){finish(q,[oi]);return}
+  const a=sel[q.id]||(sel[q.id]=[]);const k=a.indexOf(oi);k<0?a.push(oi):a.splice(k,1);redraw(q.id)}
+});
+const secs=document.getElementById("secs");
+function chips(){secs.innerHTML=[["all","Mind",Q.length]].concat(Object.keys(SEC).map(k=>[k,SEC[k],cnt[k]])).map(([k,n,c])=>`<button class="chip" data-s="${k}" aria-pressed="${sec==k}">${n}<small>${c}</small></button>`).join("")}
+secs.addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;sec=b.dataset.s;chips();render()});
+const tg=(id,f)=>{const b=document.getElementById(id);b.addEventListener("click",()=>{const v=b.getAttribute("aria-pressed")!="true";b.setAttribute("aria-pressed",v);f(v);render()})};
+tg("fWrong",v=>{onlyWrong=v;if(v){onlyOpen=false;document.getElementById("fOpen").setAttribute("aria-pressed",false)}});
+tg("fOpen",v=>{onlyOpen=v;if(v){onlyWrong=false;document.getElementById("fWrong").setAttribute("aria-pressed",false)}});
+tg("fShuf",v=>{shuf=v;for(const k in perm)delete perm[k]});
+document.getElementById("qShuf").addEventListener("click",()=>{order=mix(order);render();window.scrollTo(0,0)});
+let arm=false;const rb=document.getElementById("reset");
+rb.addEventListener("click",()=>{if(!arm){arm=true;rb.textContent="Biztosan? Kattints újra";setTimeout(()=>{arm=false;rb.textContent="Mindent töröl"},3000);return}
+ arm=false;rb.textContent="Mindent töröl";st={};save();for(const k in perm)delete perm[k];render()});
+chips();render();
+}
+</script>
+</body>
+</html>
